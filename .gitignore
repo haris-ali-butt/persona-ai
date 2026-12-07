@@ -1,0 +1,10 @@
+.env*
+!frontend/.env.example
+__pycache__/
+*.pyc
+node_modules/
+.next/
+frontend/.next/
+frontend/node_modules/
+personal_data.json
+.vercel/
