@@ -1,0 +1,80 @@
+{
+    "sample_data_notice": "These five profiles are fictional sample data.",
+    "users": {
+        "Mira Chen": {
+            "education": "University student studying environmental science",
+            "interests": ["Climate science", "Urban gardens", "Sustainable design"],
+            "hobbies": ["Film photography", "Hiking", "Cooking with friends"],
+            "memories": [
+                {
+                    "category": "Preferences",
+                    "information": "Prefers practical suggestions with a short explanation of their environmental impact."
+                },
+                {
+                    "category": "Current project",
+                    "information": "Planning a small community garden and comparing easy-to-grow herbs."
+                }
+            ]
+        },
+        "Ethan Brooks": {
+            "education": "Software developer",
+            "interests": ["Web development", "Accessibility", "Open-source software"],
+            "hobbies": ["Cycling", "Board games", "Building small electronics projects"],
+            "memories": [
+                {
+                    "category": "Work style",
+                    "information": "Likes step-by-step technical explanations and small code examples."
+                },
+                {
+                    "category": "Goal",
+                    "information": "Wants to make a personal website easier to use with a keyboard and screen reader."
+                }
+            ]
+        },
+        "Amina Hassan": {
+            "education": "High school student",
+            "interests": ["Illustration", "World history", "Creative writing"],
+            "hobbies": ["Watercolor painting", "Reading mysteries", "Making playlists"],
+            "memories": [
+                {
+                    "category": "Learning preference",
+                    "information": "Enjoys clear summaries followed by examples or a few practice questions."
+                },
+                {
+                    "category": "Creative project",
+                    "information": "Drafting a short illustrated story set in a fictional seaside town."
+                }
+            ]
+        },
+        "Leo Silva": {
+            "education": "Culinary arts graduate",
+            "interests": ["Food science", "Local produce", "Small business planning"],
+            "hobbies": ["Trying new recipes", "Football", "Visiting weekend markets"],
+            "memories": [
+                {
+                    "category": "Preferences",
+                    "information": "When discussing recipes, include ingredient substitutions and approximate preparation time."
+                },
+                {
+                    "category": "Current project",
+                    "information": "Testing a rotating menu for a fictional neighborhood lunch pop-up."
+                }
+            ]
+        },
+        "Sofia Patel": {
+            "education": "Nursing student",
+            "interests": ["Public health", "Nutrition", "Science communication"],
+            "hobbies": ["Trail walks", "Reading nonfiction", "Growing houseplants"],
+            "memories": [
+                {
+                    "category": "Study preference",
+                    "information": "Prefers patient explanations that define medical terms and distinguish general information from personal advice."
+                },
+                {
+                    "category": "Goal",
+                    "information": "Practicing how to explain health topics in plain language for a class presentation."
+                }
+            ]
+        }
+    }
+}

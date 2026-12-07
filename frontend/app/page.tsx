@@ -62,6 +62,55 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && !!item.trim()).map((item) => item.trim()) : [];
 }
 
+function profileFromJson(value: unknown): ProfileData | null {
+  const profile = recordValue(value);
+  if (!profile) return null;
+  const identity = recordValue(profile.identity) || {};
+  const interestSection = recordValue(profile.interests);
+  const professional = recordValue(profile.professional_profile) || {};
+  const technical = recordValue(profile.technical_skills) || {};
+  const interests = [...new Set([
+    ...stringList(profile.interests),
+    ...stringList(professional.interests),
+    ...stringList(technical.specialization_interests),
+    ...stringList(profile.business_interests),
+  ].map((item) => item.slice(0, 100)))].slice(0, 30);
+  const hobbies = (stringList(profile.hobbies).length ? stringList(profile.hobbies) : stringList(interestSection?.hobbies))
+    .map((item) => item.slice(0, 100)).slice(0, 30);
+  const memories: Memory[] = [];
+  if (Array.isArray(profile.memories)) {
+    for (const value of profile.memories) {
+      const item = recordValue(value);
+      if (item && typeof item.category === "string" && typeof item.information === "string" && item.category.trim() && item.information.trim()) {
+        memories.push({ category: item.category.trim().slice(0, 100), information: item.information.trim().slice(0, 2000) });
+      }
+    }
+  }
+  const sections: Array<[string, unknown]> = [
+    ["Identity", profile.identity],
+    ...(interestSection ? [["Interests and preferences", profile.interests] as [string, unknown]] : []),
+    ["Professional profile", profile.professional_profile],
+    ["Technical skills", profile.technical_skills],
+    ["Projects", profile.projects],
+    ["Ambitions", profile.ambitions],
+    ["Business interests", profile.business_interests],
+    ["Learning preferences", profile.learning_preferences],
+    ["Assistant instructions", profile.assistant_instructions],
+  ];
+  for (const [categoryName, section] of sections) {
+    if (section === undefined || memories.length >= 100) continue;
+    const serialized = JSON.stringify(section);
+    if (!serialized) continue;
+    const characters = Array.from(serialized);
+    for (let offset = 0, part = 1; offset < characters.length && memories.length < 100; offset += 1800, part += 1) {
+      const suffix = characters.length > 1800 ? ` (${part})` : "";
+      memories.push({ category: `${categoryName}${suffix}`.slice(0, 100), information: characters.slice(offset, offset + 1800).join("") });
+    }
+  }
+  const education = typeof profile.education === "string" ? profile.education : identity.education;
+  return { education: typeof education === "string" ? education.slice(0, 1000) : "", interests, hobbies, memories: memories.slice(0, 100) };
+}
+
 function storedProfiles(value: unknown): Record<string, ProfileData> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const result = Object.create(null) as Record<string, ProfileData>;
@@ -202,61 +251,36 @@ export default function Home() {
       const root = recordValue(JSON.parse(await file.text()));
       if (!root) throw new Error("The file must contain a JSON object.");
       const existingUsers = recordValue(root.users);
-      const firstUser = existingUsers ? Object.entries(existingUsers).find(([, value]) => !!recordValue(value)) : undefined;
-      const importedName = firstUser?.[0];
-      const profile = recordValue(firstUser?.[1]) || root;
-      const identity = recordValue(profile.identity) || {};
-      const interestsSection = recordValue(profile.interests) || {};
-      const professional = recordValue(profile.professional_profile) || {};
-      const technical = recordValue(profile.technical_skills) || {};
-      const preferredName = identity.preferred_name || identity.full_name || importedName;
-      if (typeof preferredName === "string") setProfileName(preferredName.slice(0, 80));
-      const importedEducation = profile.education || identity.education;
-      if (typeof importedEducation === "string") setEducation(importedEducation.slice(0, 1000));
-
-      const importedInterests = [
-        ...stringList(profile.interests),
-        ...stringList(professional.interests),
-        ...stringList(technical.specialization_interests),
-        ...stringList(profile.business_interests),
-      ];
-      const importedHobbies = stringList(profile.hobbies).length
-        ? stringList(profile.hobbies)
-        : stringList(interestsSection.hobbies);
-      setInterests([...new Set(importedInterests)].slice(0, 30).join(", "));
-      setHobbies(importedHobbies.slice(0, 30).join(", "));
-
-      const memories: Memory[] = [];
-      if (Array.isArray(profile.memories)) {
-        for (const value of profile.memories) {
-          const item = recordValue(value);
-          if (item && typeof item.category === "string" && typeof item.information === "string") {
-            memories.push({ category: item.category.slice(0, 100), information: item.information.slice(0, 2000) });
+      if (existingUsers && state) {
+        const existingNames = new Set(state.users.map((name) => name.toLowerCase()));
+        const imported: Array<[string, ProfileData]> = [];
+        for (const [rawName, value] of Object.entries(existingUsers)) {
+          const name = rawName.trim().slice(0, 80);
+          const profile = profileFromJson(value);
+          if (name && profile && !existingNames.has(name.toLowerCase())) {
+            imported.push([name, profile]);
+            existingNames.add(name.toLowerCase());
           }
         }
+        if (!imported.length) throw new Error("This file has no new profiles to import.");
+        const profiles = { ...state.profiles };
+        for (const [name, profile] of imported) profiles[name] = profile;
+        const firstName = imported[0][0];
+        const key = historyKey(firstName, state.mode);
+        setState({ ...state, users: [...state.users, ...imported.map(([name]) => name)], profiles, profile: firstName, memories: profiles[firstName].memories, history: state.histories[key] || [] });
+        setProfileFormOpen(false);
+        setProfileName(""); setEducation(""); setInterests(""); setHobbies(""); setImportedMemories([]);
+      } else {
+        const profile = profileFromJson(root);
+        if (!profile) throw new Error("Could not read a profile from this JSON file.");
+        const identity = recordValue(root.identity) || {};
+        const preferredName = identity.preferred_name || identity.full_name || root.name;
+        if (typeof preferredName === "string") setProfileName(preferredName.slice(0, 80));
+        setEducation(profile.education);
+        setInterests(profile.interests.join(", "));
+        setHobbies(profile.hobbies.join(", "));
+        setImportedMemories(profile.memories);
       }
-      const sections = [
-        ["Identity", profile.identity],
-        ["Interests and preferences", profile.interests],
-        ["Professional profile", profile.professional_profile],
-        ["Technical skills", profile.technical_skills],
-        ["Projects", profile.projects],
-        ["Ambitions", profile.ambitions],
-        ["Business interests", profile.business_interests],
-        ["Learning preferences", profile.learning_preferences],
-        ["Assistant instructions", profile.assistant_instructions],
-      ] as const;
-      for (const [categoryName, value] of sections) {
-        if (value === undefined) continue;
-        const serialized = JSON.stringify(value);
-        if (!serialized) continue;
-        const characters = Array.from(serialized);
-        for (let offset = 0, part = 1; offset < characters.length && memories.length < 100; offset += 1800, part += 1) {
-          const suffix = characters.length > 1800 ? ` (${part})` : "";
-          memories.push({ category: `${categoryName}${suffix}`.slice(0, 100), information: characters.slice(offset, offset + 1800).join("") });
-        }
-      }
-      setImportedMemories(memories.slice(0, 100));
       setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not read this profile JSON.");
