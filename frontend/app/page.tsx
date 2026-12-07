@@ -290,7 +290,7 @@ export default function Home() {
     </aside>
     <section className="workspace">
       <header className="topbar">
-        <div><div className="eyebrow">YOUR PERSONAL SPACE</div><div className="welcome">{state.profile ? `Good to see you, ${state.profile}` : "Welcome to PersonaAI"}</div><div className="creator-credit">Created by Haris Ali Butt</div></div>
+        <div><div className="eyebrow">YOUR PERSONAL SPACE</div><div className="welcome">{state.profile ? `Good to see you, ${state.profile}` : "Welcome to PersonaAI"}</div><div className="creator-credit">created by Haris Ali Butt</div></div>
         <div className="header-actions">
           <select aria-label="Profile" value={state.profile || ""} disabled={!state.users.length || busy} onChange={(event) => changeProfile(event.target.value)}>
             <option value="" disabled>{state.users.length ? "Choose profile" : "No profiles available"}</option>{state.users.map((user) => <option key={user} value={user}>{user}</option>)}
