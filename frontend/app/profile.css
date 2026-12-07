@@ -6,93 +6,6 @@
   text-align: center;
 }
 
-.profile-add-button {
-  padding: 8px 10px;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.profile-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  display: grid;
-  place-items: center;
-  padding: 18px;
-  background: #182b3580;
-  backdrop-filter: blur(4px);
-}
-
-.profile-modal {
-  width: min(460px, 100%);
-  max-height: min(90vh, 760px);
-  overflow: auto;
-  padding: 26px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 24px 80px #182b3533;
-  animation: riseIn .22s ease-out;
-}
-
-.profile-modal h2 {
-  margin: 7px 0 0;
-  font: 600 23px Manrope, sans-serif;
-}
-
-.profile-modal .panel-intro {
-  margin: 10px 0 19px;
-}
-
-.profile-modal .memory-form label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: #656e68;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.profile-modal .memory-form label input {
-  width: 100%;
-}
-
-.profile-modal .profile-import-label input[type="file"] {
-  padding: 8px;
-  border-style: dashed;
-}
-
-.profile-modal .profile-import-label small {
-  color: #8b968f;
-  font-size: 10px;
-  font-weight: 400;
-  line-height: 1.5;
-}
-
-.import-status {
-  border-radius: 7px;
-  padding: 9px 10px;
-  background: #edf6f1;
-  color: #386c55;
-  font-size: 11px;
-}
-
-.profile-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 9px;
-  margin-top: 7px;
-}
-
-.profile-form-actions .save-button {
-  min-width: 150px;
-}
-
-.setup-button {
-  width: min(250px, 100%);
-  margin-top: 3px;
-}
-
 .header-actions .icon-button:disabled {
   opacity: .35;
   cursor: default;
@@ -108,7 +21,11 @@
 }
 
 @media(max-width: 580px) {
-  .profile-add-button { padding: 7px 8px; }
-  .profile-modal { padding: 21px; }
   .storage-note { font-size: 9px; }
+}
+
+.creator-credit {
+  margin-top: 3px;
+  color: #8b968f;
+  font-size: 10px;
 }
