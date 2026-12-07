@@ -13,6 +13,6 @@ Never expose the Groq key using a `NEXT_PUBLIC_` variable. Anyone who can access
 
 ## Local development
 
-In `frontend`, copy `.env.example` to `.env.local`, set `GROQ_API_KEY`, then run `npm install` and `npm run dev`.
+On Windows, run `run_app.bat`. Or, in `frontend`, copy `.env.example` to `.env.local`, set `GROQ_API_KEY`, then run `npm install` and `npm run dev`.
 
 Profiles, memories, and conversation history are kept in browser local storage. The profile dialog can import `personal_data.json` locally; profile context is sent to Groq when chatting. This app does not provide accounts or cross-device sync.
