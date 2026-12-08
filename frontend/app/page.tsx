@@ -11,6 +11,7 @@ type ProfileData = {
   interests: string[];
   hobbies: string[];
   memories: Memory[];
+  context: Memory[];
 };
 type State = {
   users: string[];
@@ -93,40 +94,47 @@ function profileFromJson(value: unknown): ProfileData | null {
     ["Learning preferences", profile.learning_preferences],
     ["Assistant instructions", profile.assistant_instructions],
   ];
+  const context: Memory[] = [];
   for (const [categoryName, section] of sections) {
-    if (section === undefined || memories.length >= 100) continue;
+    if (section === undefined || context.length >= 100) continue;
     const serialized = JSON.stringify(section);
     if (!serialized) continue;
     const characters = Array.from(serialized);
-    for (let offset = 0, part = 1; offset < characters.length && memories.length < 100; offset += 1800, part += 1) {
+    for (let offset = 0, part = 1; offset < characters.length && context.length < 100; offset += 1800, part += 1) {
       const suffix = characters.length > 1800 ? ` (${part})` : "";
-      memories.push({ category: `${categoryName}${suffix}`.slice(0, 100), information: characters.slice(offset, offset + 1800).join("") });
+      context.push({ category: `${categoryName}${suffix}`.slice(0, 100), information: characters.slice(offset, offset + 1800).join("") });
     }
   }
   const education = typeof profile.education === "string" ? profile.education : identity.education;
-  return { education: typeof education === "string" ? education.slice(0, 1000) : "", interests, hobbies, memories: memories.slice(0, 100) };
+  return { education: typeof education === "string" ? education.slice(0, 1000) : "", interests, hobbies, memories: memories.slice(0, 100), context };
 }
 
-function storedProfiles(value: unknown): Record<string, ProfileData> {
+function storedProfileMemories(value: unknown): Record<string, Memory[]> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const result = Object.create(null) as Record<string, ProfileData>;
+  const result = Object.create(null) as Record<string, Memory[]>;
   for (const [name, raw] of Object.entries(value)) {
     if (!name.trim() || !raw || typeof raw !== "object" || Array.isArray(raw)) continue;
     const profile = raw as Record<string, unknown>;
     const memories = Array.isArray(profile.memories)
-      ? profile.memories.filter((item): item is Memory =>
-          !!item && typeof item === "object" &&
-          typeof (item as Memory).category === "string" &&
-          typeof (item as Memory).information === "string")
+      ? profile.memories.flatMap((item) => {
+          const memory = recordValue(item);
+          return memory && typeof memory.category === "string" && typeof memory.information === "string"
+            ? [{ category: memory.category, information: memory.information }]
+            : [];
+        })
       : [];
-    result[name] = {
-      education: typeof profile.education === "string" ? profile.education.slice(0, 1000) : "",
-      interests: Array.isArray(profile.interests) ? profile.interests.filter((item): item is string => typeof item === "string").slice(0, 30) : [],
-      hobbies: Array.isArray(profile.hobbies) ? profile.hobbies.filter((item): item is string => typeof item === "string").slice(0, 30) : [],
-      memories: memories.slice(0, 100),
-    };
+    result[name] = memories.slice(0, 100);
   }
   return result;
+}
+
+function memoryKey(memory: Memory) {
+  return `${memory.category}\u0000${memory.information}`;
+}
+
+function sameMemories(left: Memory[], right: Memory[]) {
+  return left.length === right.length && left.every((memory, index) =>
+    memory.category === right[index].category && memory.information === right[index].information);
 }
 
 function storedHistories(value: unknown): Record<string, Message[]> {
@@ -147,7 +155,16 @@ export default function Home() {
   const [draft, setDraft] = useState("");
   const [category, setCategory] = useState("");
   const [information, setInformation] = useState("");
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
+  const [profileNameInput, setProfileNameInput] = useState("");
+  const [profileEducationInput, setProfileEducationInput] = useState("");
+  const [profileInterestsInput, setProfileInterestsInput] = useState("");
+  const [profileHobbiesInput, setProfileHobbiesInput] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [savingMemory, setSavingMemory] = useState(false);
+  const [preserveLegacyStorage, setPreserveLegacyStorage] = useState(false);
   const [error, setError] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -162,16 +179,14 @@ export default function Home() {
         if (name.trim() && profile) profiles[name] = profile;
       }
       let histories: Record<string, Message[]> = {};
+      let legacyMemories: Record<string, Memory[]> = {};
       let savedProfile: string | null = null;
       let savedMode = "assistant";
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved) as Record<string, unknown>;
-          const savedProfiles = storedProfiles(parsed.profiles);
-          for (const name of Object.keys(profiles)) {
-            if (savedProfiles[name]) profiles[name].memories = savedProfiles[name].memories;
-          }
+          legacyMemories = storedProfileMemories(parsed.profiles);
           histories = storedHistories(parsed.histories);
           savedProfile = typeof parsed.profile === "string" && Object.prototype.hasOwnProperty.call(profiles, parsed.profile) ? parsed.profile : null;
           savedMode = typeof parsed.mode === "string" && Object.prototype.hasOwnProperty.call(remote.personalities, parsed.mode) ? parsed.mode : "assistant";
@@ -179,6 +194,28 @@ export default function Home() {
       } catch {
         localStorage.removeItem(STORAGE_KEY);
       }
+
+      let migrationFailed = false;
+      for (const [name, savedMemories] of Object.entries(legacyMemories)) {
+        const profile = profiles[name];
+        if (!profile) continue;
+        const profileContext = new Set(profile.context.map(memoryKey));
+        const memories = savedMemories.filter((memory) => !profileContext.has(memoryKey(memory)));
+        if (sameMemories(memories, profile.memories)) continue;
+        try {
+          const result = await request<{ memories: Memory[] }>("/api/memories", {
+            method: "POST",
+            body: JSON.stringify({ action: "replace", profileName: name, memories }),
+          });
+          profile.memories = result.memories;
+        } catch {
+          profile.memories = memories;
+          migrationFailed = true;
+        }
+      }
+
+      setPreserveLegacyStorage(migrationFailed);
+      if (migrationFailed) setError("Some earlier browser memories could not be moved into personal_data.json. Keep the app running locally and try saving a memory again.");
       const selected = savedProfile || Object.keys(profiles)[0] || null;
       const key = selected ? historyKey(selected, savedMode) : "";
       setState({
@@ -196,12 +233,13 @@ export default function Home() {
     if (!state) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        profiles: state.profiles, profile: state.profile, mode: state.mode, histories: state.histories,
+        ...(preserveLegacyStorage ? { profiles: state.profiles } : {}),
+        profile: state.profile, mode: state.mode, histories: state.histories,
       }));
     } catch {
-      setError("Browser storage is unavailable. Your profiles and chats may not persist after closing this tab.");
+      setError("Browser storage is unavailable. Your chat history and profile selection may not persist after closing this tab.");
     }
-  }, [state]);
+  }, [state, preserveLegacyStorage]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [state?.history, busy]);
 
   function changeProfile(name: string) {
@@ -255,25 +293,121 @@ export default function Home() {
     setError("");
   }
 
-  function addMemory(event: FormEvent) {
+  async function createProfile(event: FormEvent) {
     event.preventDefault();
-    if (!state?.profile) return;
+    if (!state || profileSaving) return;
+    const name = profileNameInput.trim().replace(/\s+/g, " ");
+    const interests = profileInterestsInput.split(",").map((item) => item.trim()).filter(Boolean);
+    const hobbies = profileHobbiesInput.split(",").map((item) => item.trim()).filter(Boolean);
+    if (!name || name.length > 80) { setProfileError("Enter a profile name up to 80 characters long."); return; }
+    if (profileEducationInput.length > 1000 || [...interests, ...hobbies].some((item) => item.length > 100) || interests.length > 30 || hobbies.length > 30) {
+      setProfileError("Education allows 1,000 characters; interests and hobbies allow up to 30 items of 100 characters each.");
+      return;
+    }
+
+    setProfileSaving(true);
+    setProfileError("");
+    try {
+      const result = await request<{ profileName: string; profile: unknown }>("/api/profiles", {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          education: profileEducationInput.trim(),
+          interests,
+          hobbies,
+        }),
+      });
+      const profile = profileFromJson(result.profile);
+      if (!profile) throw new Error("The new profile could not be loaded.");
+
+      setState((old) => {
+        if (!old) return old;
+        const profiles = { ...old.profiles, [result.profileName]: profile };
+        const users = [...old.users, result.profileName];
+        const key = historyKey(result.profileName, old.mode);
+        return {
+          ...old,
+          users,
+          profiles,
+          profile: result.profileName,
+          memories: profile.memories,
+          history: old.histories[key] || [],
+        };
+      });
+      setProfileNameInput("");
+      setProfileEducationInput("");
+      setProfileInterestsInput("");
+      setProfileHobbiesInput("");
+      setProfileDialogOpen(false);
+      setError("");
+    } catch (cause) {
+      setProfileError(cause instanceof Error ? cause.message : "Could not create this profile.");
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
+  function updateProfileMemories(profileName: string, memories: Memory[]) {
+    setState((old) => {
+      if (!old?.profiles[profileName]) return old;
+      const profiles = {
+        ...old.profiles,
+        [profileName]: { ...old.profiles[profileName], memories },
+      };
+      return {
+        ...old,
+        profiles,
+        memories: old.profile === profileName ? memories : old.memories,
+      };
+    });
+  }
+
+  async function addMemory(event: FormEvent) {
+    event.preventDefault();
+    if (!state?.profile || savingMemory) return;
+    const profileName = state.profile;
     const memoryCategory = category.trim();
     const memoryInformation = information.trim();
     if (!memoryCategory || !memoryInformation) { setError("Add both a category and a memory."); return; }
     if (memoryCategory.length > 100 || memoryInformation.length > 2000) { setError("Categories are limited to 100 characters and memories to 2,000."); return; }
     if (state.memories.length >= 100) { setError("This profile has reached the 100-memory limit."); return; }
-    const memories = [...state.memories, { category: memoryCategory, information: memoryInformation }];
-    const profile = { ...state.profiles[state.profile], memories };
-    setState({ ...state, memories, profiles: { ...state.profiles, [state.profile]: profile } });
-    setCategory(""); setInformation(""); setError("");
+    setSavingMemory(true);
+    setError("");
+    try {
+      const result = await request<{ memories: Memory[] }>("/api/memories", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "add",
+          profileName,
+          memory: { category: memoryCategory, information: memoryInformation },
+        }),
+      });
+      updateProfileMemories(profileName, result.memories);
+      setCategory("");
+      setInformation("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save this memory.");
+    } finally {
+      setSavingMemory(false);
+    }
   }
 
-  function removeMemory(index: number) {
-    if (!state?.profile) return;
-    const memories = state.memories.filter((_, memoryIndex) => memoryIndex !== index);
-    const profile = { ...state.profiles[state.profile], memories };
-    setState({ ...state, memories, profiles: { ...state.profiles, [state.profile]: profile } });
+  async function removeMemory(index: number) {
+    if (!state?.profile || savingMemory) return;
+    const profileName = state.profile;
+    setSavingMemory(true);
+    setError("");
+    try {
+      const result = await request<{ memories: Memory[] }>("/api/memories", {
+        method: "POST",
+        body: JSON.stringify({ action: "delete", profileName, index }),
+      });
+      updateProfileMemories(profileName, result.memories);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not delete this memory.");
+    } finally {
+      setSavingMemory(false);
+    }
   }
 
   function onComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -292,17 +426,18 @@ export default function Home() {
       <header className="topbar">
         <div><div className="eyebrow">YOUR PERSONAL SPACE</div><div className="welcome">{state.profile ? `Good to see you, ${state.profile}` : "Welcome to PersonaAI"}</div><div className="creator-credit">created by Haris Ali Butt</div></div>
         <div className="header-actions">
-          <select aria-label="Profile" value={state.profile || ""} disabled={!state.users.length || busy} onChange={(event) => changeProfile(event.target.value)}>
+          <select aria-label="Profile" value={state.profile || ""} disabled={!state.users.length || busy || savingMemory} onChange={(event) => changeProfile(event.target.value)}>
             <option value="" disabled>{state.users.length ? "Choose profile" : "No profiles available"}</option>{state.users.map((user) => <option key={user} value={user}>{user}</option>)}
           </select>
+          <button className="create-profile-button" type="button" title="Create a profile" aria-label="Create a profile" disabled={busy || savingMemory || profileSaving} onClick={() => { setProfileError(""); setProfileDialogOpen(true); }}>+</button>
           <select aria-label="Assistant personality" value={state.mode} disabled={busy} onChange={(event) => changeMode(event.target.value)}>
             {Object.entries(state.personalities).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
           <button className="icon-button" title="Clear conversation" disabled={!state.profile || !state.history.length || busy} onClick={clearChat}>↺</button>
         </div>
       </header>
-      {!state.configured && <div className="notice">Set <code>GROQ_API_KEY</code> in your Vercel project environment variables to enable replies.</div>}
-      <div className="storage-note">Profiles come from <code>personal_data.json</code>. Edit its <code>users</code> object to add or remove profiles. Memories and chats are saved in this browser.</div>
+      {!state.configured && <div className="notice">Groq is not configured. For local use, add <code>GROQ_API_KEY</code> to <code>frontend/.env.local</code> and restart the app. For Vercel, add it to the project environment variables.</div>}
+      <div className="storage-note">Profiles and saved memories come from <code>personal_data.json</code>. Chat history stays in this browser.</div>
       {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")} aria-label="Dismiss error">×</button></div>}
       <div className="chat-area">
         {state.history.length === 0 ? <div className="empty-state">
@@ -337,14 +472,31 @@ export default function Home() {
       <div className="panel-heading"><div><div className="eyebrow">PERSONAL CONTEXT</div><h2>Your memories</h2></div><button className="icon-button" onClick={() => setPanelOpen(false)} aria-label="Close memories">×</button></div>
       <p className="panel-intro">Things you’ve saved for PersonaAI to remember about you.</p>
       <form className="memory-form" onSubmit={addMemory}>
-        <input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Category (e.g. Work)" aria-label="Memory category" maxLength={100} disabled={!state.profile} />
-        <textarea value={information} onChange={(event) => setInformation(event.target.value)} placeholder="What should I remember?" aria-label="Memory information" rows={3} maxLength={2000} disabled={!state.profile} />
-        <button className="save-button" disabled={!state.profile || !category.trim() || !information.trim()}>Save memory <span>＋</span></button>
+        <input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Category (e.g. Work)" aria-label="Memory category" maxLength={100} disabled={!state.profile || savingMemory} />
+        <textarea value={information} onChange={(event) => setInformation(event.target.value)} placeholder="What should I remember?" aria-label="Memory information" rows={3} maxLength={2000} disabled={!state.profile || savingMemory} />
+        <button className="save-button" disabled={!state.profile || savingMemory || !category.trim() || !information.trim()}>Save memory <span>＋</span></button>
       </form>
       <div className="memory-list">{!state.profile ? <div className="no-memories">Choose a profile first.</div> : state.memories.length === 0 ? <div className="no-memories">No memories yet.<br />Save a detail to help personalize your chats.</div> : state.memories.map((memory, index) => <div className="memory-card" key={`${memory.category}-${index}`}>
-        <div className="memory-card-top"><span>{memory.category}</span><button title="Delete memory" onClick={() => removeMemory(index)}>×</button></div><p>{memory.information}</p>
+        <div className="memory-card-top"><span>{memory.category}</span><button type="button" title="Delete memory" disabled={savingMemory} onClick={() => void removeMemory(index)}>×</button></div><p>{memory.information}</p>
       </div>)}</div>
-      <p className="panel-storage-note">Profile definitions come from personal_data.json. Saved memories stay in this browser’s local storage.</p>
+      <p className="panel-storage-note">Saved memories are written to personal_data.json. Delete a memory here to remove it from the file.</p>
     </aside>}
+    {profileDialogOpen && <div className="profile-dialog-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !profileSaving) setProfileDialogOpen(false); }}>
+      <form className="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title" onSubmit={createProfile}>
+        <div className="profile-dialog-heading">
+          <div><div className="eyebrow">NEW PROFILE</div><h2 id="profile-dialog-title">Create a profile</h2></div>
+          <button className="icon-button" type="button" aria-label="Close" disabled={profileSaving} onClick={() => setProfileDialogOpen(false)}>×</button>
+        </div>
+        <label>Profile name<input autoFocus value={profileNameInput} onChange={(event) => setProfileNameInput(event.target.value)} maxLength={80} required placeholder="Name" disabled={profileSaving} /></label>
+        <label>Education (optional)<input value={profileEducationInput} onChange={(event) => setProfileEducationInput(event.target.value)} maxLength={1000} placeholder="Education" disabled={profileSaving} /></label>
+        <label>Interests (optional)<input value={profileInterestsInput} onChange={(event) => setProfileInterestsInput(event.target.value)} placeholder="Separate items with commas" disabled={profileSaving} /></label>
+        <label>Hobbies (optional)<input value={profileHobbiesInput} onChange={(event) => setProfileHobbiesInput(event.target.value)} placeholder="Separate items with commas" disabled={profileSaving} /></label>
+        {profileError && <div className="error-banner profile-dialog-error" role="alert">{profileError}</div>}
+        <div className="profile-dialog-actions">
+          <button className="profile-dialog-cancel" type="button" disabled={profileSaving} onClick={() => setProfileDialogOpen(false)}>Cancel</button>
+          <button className="profile-dialog-submit" type="submit" disabled={profileSaving || !profileNameInput.trim()}>{profileSaving ? "Saving…" : "Create profile"}</button>
+        </div>
+      </form>
+    </div>}
   </main>;
 }

@@ -11,6 +11,7 @@ type Profile = {
   interests: string[];
   hobbies: string[];
   memories: Memory[];
+  context: Memory[];
 };
 type Message = { role: "user" | "assistant"; content: string };
 
@@ -135,6 +136,8 @@ function parseProfile(value: unknown): Profile | null {
   const hobbies = readStringList(value.hobbies, 30, 100);
   if (education === null || interests === null || hobbies === null) return null;
   if (!Array.isArray(value.memories) || value.memories.length > 100) return null;
+  const contextValue = value.context ?? [];
+  if (!Array.isArray(contextValue) || contextValue.length > 100) return null;
 
   const memories: Memory[] = [];
   for (const item of value.memories) {
@@ -145,7 +148,16 @@ function parseProfile(value: unknown): Profile | null {
     memories.push({ category, information });
   }
 
-  return { education, interests, hobbies, memories };
+  const context: Memory[] = [];
+  for (const item of contextValue) {
+    if (!isRecord(item)) return null;
+    const category = readString(item.category, 100);
+    const information = readString(item.information, 2000);
+    if (!category || !information) return null;
+    context.push({ category, information });
+  }
+
+  return { education, interests, hobbies, memories, context };
 }
 
 function parseHistory(value: unknown): Message[] | null {
@@ -195,7 +207,7 @@ export async function POST(request: Request) {
   if (origin && origin !== new URL(request.url).origin) return error("Request origin is not allowed.", 403);
   if (isRateLimited(request)) return error("Too many messages. Please wait a minute and try again.", 429);
 
-  const apiKey = process.env.GROQ_API_KEY;
+  const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) return error("Groq is not configured. Set GROQ_API_KEY in the project environment variables.", 503);
 
   let body: unknown;
@@ -219,6 +231,7 @@ export async function POST(request: Request) {
   if (!profile || !history) return error("Profile or conversation data is invalid. Refresh and try again.", 400);
 
   try {
+    const model = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -226,7 +239,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+        model,
         messages: [
           { role: "system", content: systemPrompt(profileName, profile, mode as Personality) },
           ...history,
@@ -238,7 +251,22 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(50_000),
     });
 
-    if (!response.ok) return error("Sorry, something went wrong. Please try again.", 502);
+    if (!response.ok) {
+      switch (response.status) {
+        case 400:
+          return error("Groq rejected the chat request. Check GROQ_MODEL and try again.", 502);
+        case 401:
+          return error("Groq rejected GROQ_API_KEY. Check that the key is active and copied correctly, then restart the app.", 502);
+        case 403:
+          return error("Groq denied access to this model. Check model access and GROQ_MODEL in your Groq project.", 502);
+        case 404:
+          return error("The configured Groq model was not found. Check GROQ_MODEL.", 502);
+        case 429:
+          return error("Groq rate limit or quota reached. Wait a moment or check your Groq usage and billing.", 502);
+        default:
+          return error(`Groq returned an error (HTTP ${response.status}). Please try again shortly.`, 502);
+      }
+    }
     const result: unknown = await response.json();
     if (!isRecord(result) || !Array.isArray(result.choices)) {
       return error("The AI returned an empty response. Try again.", 502);
@@ -252,7 +280,10 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ reply: assistant });
-  } catch {
-    return error("Sorry, something went wrong. Please try again.", 502);
+  } catch (cause) {
+    if (cause instanceof Error && cause.name === "TimeoutError") {
+      return error("Groq took too long to respond. Please try again.", 504);
+    }
+    return error("Could not reach Groq. Check your internet connection and try again.", 502);
   }
 }

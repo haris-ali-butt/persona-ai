@@ -1,80 +1,136 @@
 {
-    "sample_data_notice": "These five profiles are fictional sample data.",
-    "users": {
-        "Mira Chen": {
-            "education": "University student studying environmental science",
-            "interests": ["Climate science", "Urban gardens", "Sustainable design"],
-            "hobbies": ["Film photography", "Hiking", "Cooking with friends"],
-            "memories": [
-                {
-                    "category": "Preferences",
-                    "information": "Prefers practical suggestions with a short explanation of their environmental impact."
-                },
-                {
-                    "category": "Current project",
-                    "information": "Planning a small community garden and comparing easy-to-grow herbs."
-                }
-            ]
+  "data_version": "2.0",
+  "data_type": "Family Personal Knowledge Base",
+  "users": {
+    "Haris Ali Butt": {
+      "name": "Haris Ali Butt",
+      "age": 14,
+      "education": "Class 9 (Matric)",
+      "career_goal": "AI Engineer",
+      "professional_role": [
+        "Co-Founder of Persona AI"
+      ],
+      "interests": [
+        "Artificial Intelligence",
+        "Programming",
+        "Technology",
+        "Game Development",
+        "Data Science",
+        "Football",
+        "Reading"
+      ],
+      "hobbies": [
+        "Reading books",
+        "Playing football",
+        "Building programming projects",
+        "Developing games"
+      ],
+      "skills": [
+        "Python",
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "Groq API",
+        "FastAPI",
+        "PostgreSQL",
+        "Pygame",
+        "Next.js"
+      ],
+      "projects": [
+        "Persona AI",
+        "FPS Training Arena",
+        "Python Games",
+        "AI Snake Simulation",
+        "Personal Website"
+      ],
+      "memories": [
+        {
+          "category": "Career Goal",
+          "information": "Wants to become an AI Engineer."
         },
-        "Ethan Brooks": {
-            "education": "Software developer",
-            "interests": ["Web development", "Accessibility", "Open-source software"],
-            "hobbies": ["Cycling", "Board games", "Building small electronics projects"],
-            "memories": [
-                {
-                    "category": "Work style",
-                    "information": "Likes step-by-step technical explanations and small code examples."
-                },
-                {
-                    "category": "Goal",
-                    "information": "Wants to make a personal website easier to use with a keyboard and screen reader."
-                }
-            ]
+        {
+          "category": "Professional Project",
+          "information": "Co-founder of Persona AI, a personal AI chatbot project."
         },
-        "Amina Hassan": {
-            "education": "High school student",
-            "interests": ["Illustration", "World history", "Creative writing"],
-            "hobbies": ["Watercolor painting", "Reading mysteries", "Making playlists"],
-            "memories": [
-                {
-                    "category": "Learning preference",
-                    "information": "Enjoys clear summaries followed by examples or a few practice questions."
-                },
-                {
-                    "category": "Creative project",
-                    "information": "Drafting a short illustrated story set in a fictional seaside town."
-                }
-            ]
+        {
+          "category": "Learning",
+          "information": "Learning Python, programming, web development and artificial intelligence."
         },
-        "Leo Silva": {
-            "education": "Culinary arts graduate",
-            "interests": ["Food science", "Local produce", "Small business planning"],
-            "hobbies": ["Trying new recipes", "Football", "Visiting weekend markets"],
-            "memories": [
-                {
-                    "category": "Preferences",
-                    "information": "When discussing recipes, include ingredient substitutions and approximate preparation time."
-                },
-                {
-                    "category": "Current project",
-                    "information": "Testing a rotating menu for a fictional neighborhood lunch pop-up."
-                }
-            ]
+        {
+          "category": "Education",
+          "information": "Studies in Class 9 / Matric."
         },
-        "Sofia Patel": {
-            "education": "Nursing student",
-            "interests": ["Public health", "Nutrition", "Science communication"],
-            "hobbies": ["Trail walks", "Reading nonfiction", "Growing houseplants"],
-            "memories": [
-                {
-                    "category": "Study preference",
-                    "information": "Prefers patient explanations that define medical terms and distinguish general information from personal advice."
-                },
-                {
-                    "category": "Goal",
-                    "information": "Practicing how to explain health topics in plain language for a class presentation."
-                }
-            ]
+        {
+          "category": "Preferences",
+          "information": "Prefers easy explanations, structured notes and practical examples."
         }
+      ]
+    },
+    "Aan": {
+      "name": "Aan",
+      "interests": [],
+      "hobbies": [],
+      "memories": []
+    },
+    "Armeen": {
+      "name": "Armeen",
+      "interests": [],
+      "hobbies": [],
+      "memories": []
+    },
+    "Hashir Ali Butt": {
+      "name": "Hashir Ali Butt",
+      "age": 10,
+      "education": "Class 4",
+      "interests": [
+        "Video Games",
+        "Football",
+        "Basketball",
+        "Technology",
+        "Artificial Intelligence",
+        "Programming"
+      ],
+      "hobbies": [
+        "Playing video games",
+        "Playing football",
+        "Playing basketball",
+        "Creating games",
+        "Creating cartoon stories"
+      ],
+      "skills": [
+        "HTML",
+        "CSS",
+        "JavaScript"
+      ],
+      "memories": [
+        {
+          "category": "Gaming Preference",
+          "information": "Enjoys playing video games, particularly Call of Duty."
+        },
+        {
+          "category": "Learning Goal",
+          "information": "Wants to learn artificial intelligence and programming."
+        },
+        {
+          "category": "Creative Interests",
+          "information": "Enjoys superhero cartoon storytelling and creating games."
+        },
+        {
+          "category": "Learning Preference",
+          "information": "Interested in technology and practical creative projects."
+        }
+      ]
+    },
+    "Fateh": {
+      "name": "Fateh",
+      "education": "Prep",
+      "interests": [
+        "Watching poetry and rhymes"
+      ],
+      "hobbies": [
+        "Playing different outdoor games"
+      ],
+      "memories": []
     }
+  }
 }
