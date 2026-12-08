@@ -598,11 +598,11 @@ export default function Home() {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); }
   }
 
-  if (!state) return <main className="loading"><div className="brand-mark" role="img" aria-label="PersonaAI"><Image src="/futuristic-hare-brain-emblem.png" alt="" width={52} height={52} priority /></div><p>{error || "Waking up your personal space…"}</p><button className="quiet-button" onClick={() => void initialize()}>Try again</button></main>;
+  if (!state) return <main className="loading"><div className="brand-mark" role="img" aria-label="PersonaAI"><Image src="/persona-ai-rabbit.png" alt="" width={52} height={52} priority /></div><p>{error || "Waking up your personal space…"}</p><button className="quiet-button" onClick={() => void initialize()}>Try again</button></main>;
 
   return <main className="shell">
     <aside className="rail">
-      <div className="brand-mark" role="img" aria-label="PersonaAI"><Image src="/futuristic-hare-brain-emblem.png" alt="" width={42} height={42} priority /></div><div className="rail-spacer" />
+      <div className="brand-mark" role="img" aria-label="PersonaAI"><Image src="/persona-ai-rabbit.png" alt="" width={42} height={42} priority /></div><div className="rail-spacer" />
       <button className={`rail-button ${panelOpen ? "selected" : ""}`} title="Memories" onClick={() => setPanelOpen(!panelOpen)}><span>✳</span></button>
       <div className="avatar">{state.profile?.[0]?.toUpperCase() || "?"}</div>
     </aside>
@@ -644,12 +644,12 @@ export default function Home() {
           </div>}
         </div> : <div className="messages">
           {state.history.map((message, index) => <article className={`message ${message.role}`} key={`${index}-${message.role}`}>
-            <div className="message-avatar" role="img" aria-label={message.role === "assistant" ? "PersonaAI" : state.profile || "Profile"}>{message.role === "assistant" ? <Image src="/futuristic-hare-brain-emblem.png" alt="" width={36} height={36} /> : state.profile?.[0]?.toUpperCase()}</div>
+            <div className="message-avatar" role="img" aria-label={message.role === "assistant" ? "PersonaAI" : state.profile || "Profile"}>{message.role === "assistant" ? <Image src="/persona-ai-rabbit.png" alt="" width={36} height={36} /> : state.profile?.[0]?.toUpperCase()}</div>
             <div className="message-content"><div className="message-label">{message.role === "assistant" ? "PERSONAAI" : state.profile}</div>
               {message.role === "assistant" ? <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{readableMarkdown(message.content)}</ReactMarkdown></div> : <p>{message.content}</p>}
             </div>
           </article>)}
-          {busy && <article className="message assistant is-responding"><div className="message-avatar" role="img" aria-label="PersonaAI"><Image src="/futuristic-hare-brain-emblem.png" alt="" width={36} height={36} /></div><div className="message-content"><div className="message-label">PERSONAAI</div><div className="typing"><i /><i /><i /></div></div></article>}
+          {busy && <article className="message assistant is-responding"><div className="message-avatar" role="img" aria-label="PersonaAI"><Image src="/persona-ai-rabbit.png" alt="" width={36} height={36} /></div><div className="message-content"><div className="message-label">PERSONAAI</div><div className="typing"><i /><i /><i /></div></div></article>}
           <div ref={endRef} />
         </div>}
       </div>

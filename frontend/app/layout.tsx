@@ -17,13 +17,13 @@ export const metadata: Metadata = {
     title: "PersonaAI | Your personal space",
     description: "A thoughtful personal assistant that remembers what matters to you.",
     type: "website",
-    images: [{ url: "/futuristic-hare-brain-emblem.png", width: 1254, height: 1254, alt: "PersonaAI hare brain emblem" }],
+    images: [{ url: "/persona-ai-rabbit.png", width: 512, height: 512, alt: "PersonaAI hare brain emblem" }],
   },
   twitter: {
     card: "summary",
     title: "PersonaAI | Your personal space",
     description: "A thoughtful personal assistant that remembers what matters to you.",
-    images: ["/futuristic-hare-brain-emblem.png"],
+    images: ["/persona-ai-rabbit.png"],
   },
 };
 
