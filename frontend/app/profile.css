@@ -3870,3 +3870,126 @@ body {
     height: 42px;
   }
 }
+
+/* Polished phone layout and stronger welcome copy contrast. */
+.empty-state > p {
+  color: #17251A;
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    padding: 12px 14px;
+    gap: 10px;
+    background: linear-gradient(145deg, rgb(235 243 232 / 98%), rgb(217 231 214 / 98%));
+    box-shadow: 0 5px 18px rgb(24 44 28 / 8%);
+  }
+
+  .topbar-brand { gap: 10px; }
+  .topbar-brand .persona-display-logo { flex-basis: 40px; width: 40px; height: 40px; }
+  .creator-credit { color: #1B3320; font-size: 11px; }
+
+  .header-actions {
+    grid-template-columns: minmax(0, 1fr) 38px 38px;
+    gap: 7px;
+  }
+
+  .header-actions select {
+    min-height: 38px;
+    border-radius: 12px;
+    background: #F4F7F1;
+  }
+
+  .header-actions .create-profile-button,
+  .header-actions .delete-profile-button,
+  .header-actions .icon-button {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
+  .chat-area { padding: 18px 14px 12px; }
+
+  .empty-state {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin: auto 0;
+    padding: 24px 18px;
+    border: 1px solid rgb(74 117 75 / 20%);
+    border-radius: 24px;
+    background: linear-gradient(155deg, rgb(241 247 238 / 97%), rgb(222 235 219 / 95%));
+    box-shadow: 0 14px 34px rgb(30 59 34 / 10%), inset 0 1px 0 rgb(255 255 255 / 70%);
+  }
+
+  .empty-state::before {
+    position: absolute;
+    z-index: -1;
+    top: -116px;
+    left: 50%;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(91 151 91 / 16%), transparent 68%);
+    content: "";
+    transform: translateX(-50%);
+  }
+
+  .brain-display {
+    width: 98px;
+    height: 98px;
+    margin: 0 auto 12px;
+    transform: none;
+  }
+
+  .empty-state h1 {
+    margin: 8px 0 10px;
+    font-size: clamp(24px, 6vw, 30px);
+    line-height: 1.2;
+  }
+
+  .empty-state > p {
+    margin: 0;
+    color: #17251A;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.65;
+  }
+
+  .message { align-items: flex-start; gap: 10px; }
+  .message.assistant:not(.is-responding) .message-avatar { width: 40px; height: 40px; flex-basis: 40px; }
+
+  .message.assistant .message-content {
+    padding: 13px 15px;
+    border: 1px solid rgb(74 117 75 / 15%);
+    border-radius: 5px 18px 18px 18px;
+    background: linear-gradient(155deg, #F0F5ED, #E6EFE3);
+    box-shadow: 0 7px 18px rgb(30 59 34 / 7%);
+  }
+
+  .message.assistant .message-label { color: #315A37; font-size: 10px; }
+  .message.assistant .markdown-body { font-size: 16px; line-height: 1.75; }
+  .message.assistant.is-responding .message-content { width: auto; max-width: none; flex: 1 1 0; }
+
+  .message.user .message-content {
+    width: auto;
+    max-width: 88%;
+    margin-left: auto;
+    padding: 12px 15px;
+    border-radius: 18px 18px 5px 18px;
+  }
+
+  .composer-wrap { width: calc(100% - 20px); }
+  .composer { border-radius: 20px; box-shadow: 0 10px 26px rgb(25 53 30 / 14%); }
+  .send-button { width: 38px; height: 38px; border-radius: 12px; }
+}
+
+@media (max-width: 380px) {
+  .topbar { padding-right: 10px; padding-left: 10px; }
+  .header-actions { grid-template-columns: minmax(0, 1fr) 36px 36px; gap: 6px; }
+  .header-actions .create-profile-button,
+  .header-actions .delete-profile-button,
+  .header-actions .icon-button { width: 36px; height: 36px; }
+  .empty-state { padding: 21px 15px; }
+  .message.assistant .message-content { padding: 12px 13px; }
+}
