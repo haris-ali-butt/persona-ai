@@ -24,9 +24,22 @@ type State = {
   histories: Record<string, Message[]>;
   history: Message[];
   configured: boolean;
+  storageMode: "server" | "browser";
+  localDeletedProfiles: string[];
 };
 
 const STORAGE_KEY = "persona-ai-browser-data-v1";
+
+class RequestError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "RequestError";
+  }
+}
+
+function isStorageUnavailable(cause: unknown): boolean {
+  return cause instanceof RequestError && cause.status === 503 && /storage|blob/i.test(cause.message);
+}
 
 function historyKey(profile: string, mode: string) {
   return `${encodeURIComponent(profile)}:${mode}`;
@@ -47,7 +60,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(data.detail || "Something went wrong.");
+    throw new RequestError(data.detail || "Something went wrong.", response.status);
   }
   return data as T;
 }
@@ -106,8 +119,26 @@ function profileFromJson(value: unknown): ProfileData | null {
       context.push({ category: `${categoryName}${suffix}`.slice(0, 100), information: characters.slice(offset, offset + 1800).join("") });
     }
   }
+  if (Array.isArray(profile.context)) {
+    for (const value of profile.context) {
+      const item = recordValue(value);
+      if (context.length < 100 && item && typeof item.category === "string" && typeof item.information === "string" && item.category.trim() && item.information.trim()) {
+        context.push({ category: item.category.trim().slice(0, 100), information: item.information.trim().slice(0, 1800) });
+      }
+    }
+  }
   const education = typeof profile.education === "string" ? profile.education : identity.education;
   return { education: typeof education === "string" ? education.slice(0, 1000) : "", interests, hobbies, memories: memories.slice(0, 100), context };
+}
+
+function storedProfiles(value: unknown): Record<string, ProfileData> {
+  const result = Object.create(null) as Record<string, ProfileData>;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return result;
+  for (const [name, raw] of Object.entries(value)) {
+    const profile = profileFromJson(raw);
+    if (name.trim() && profile) result[name] = profile;
+  }
+  return result;
 }
 
 function storedProfileMemories(value: unknown): Record<string, Memory[]> {
@@ -174,7 +205,7 @@ export default function Home() {
   async function initialize() {
     setError("");
     try {
-      const remote = await request<{ personalities: Record<string, string>; profiles: Record<string, unknown>; configured: boolean }>("/api/state");
+      const remote = await request<{ personalities: Record<string, string>; profiles: Record<string, unknown>; configured: boolean; storageMode: "server" | "browser" }>("/api/state");
       const profiles = Object.create(null) as Record<string, ProfileData>;
       for (const [name, raw] of Object.entries(remote.profiles || {})) {
         const profile = profileFromJson(raw);
@@ -182,22 +213,84 @@ export default function Home() {
       }
       let histories: Record<string, Message[]> = {};
       let legacyMemories: Record<string, Memory[]> = {};
+      let savedBrowserProfiles: Record<string, ProfileData> = Object.create(null) as Record<string, ProfileData>;
+      let savedDeletedProfiles: string[] = [];
+      let savedStorageMode: "server" | "browser" = "server";
       let savedProfile: string | null = null;
       let savedMode = "assistant";
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved) as Record<string, unknown>;
-          legacyMemories = storedProfileMemories(parsed.profiles);
+          if (parsed.storageMode === "browser") {
+            savedStorageMode = "browser";
+            savedBrowserProfiles = storedProfiles(parsed.profiles);
+            savedDeletedProfiles = Array.isArray(parsed.deletedProfiles)
+              ? parsed.deletedProfiles.filter((name): name is string => typeof name === "string" && !!name.trim()).slice(0, 100)
+              : [];
+          } else {
+            legacyMemories = storedProfileMemories(parsed.profiles);
+          }
           histories = storedHistories(parsed.histories);
-          savedProfile = typeof parsed.profile === "string" && Object.prototype.hasOwnProperty.call(profiles, parsed.profile) ? parsed.profile : null;
+          savedProfile = typeof parsed.profile === "string" ? parsed.profile : null;
           savedMode = typeof parsed.mode === "string" && Object.prototype.hasOwnProperty.call(remote.personalities, parsed.mode) ? parsed.mode : "assistant";
         }
       } catch {
         localStorage.removeItem(STORAGE_KEY);
       }
 
+      const storageMode = remote.storageMode === "browser" ? "browser" : "server";
+      if (storageMode === "browser" && savedStorageMode === "browser") {
+        for (const name of Object.keys(profiles)) delete profiles[name];
+        Object.assign(profiles, savedBrowserProfiles);
+      }
+
       let migrationFailed = false;
+      let localMigrationFailed = false;
+      if (storageMode === "server" && savedStorageMode === "browser") {
+        for (const [name, localProfile] of Object.entries(savedBrowserProfiles)) {
+          try {
+            let profile = profiles[name];
+            if (!profile) {
+              const created = await request<{ profileName: string; profile: unknown }>("/api/profiles", {
+                method: "POST",
+                body: JSON.stringify({ name, education: localProfile.education, interests: localProfile.interests, hobbies: localProfile.hobbies }),
+              });
+              const restoredProfile = profileFromJson(created.profile);
+              if (!restoredProfile) throw new Error("Could not restore a saved browser profile.");
+              profile = restoredProfile;
+              profiles[created.profileName] = profile;
+            }
+            if (!sameMemories(profile.memories, localProfile.memories)) {
+              const savedMemories = await request<{ memories: Memory[] }>("/api/memories", {
+                method: "POST",
+                body: JSON.stringify({ action: "replace", profileName: name, memories: localProfile.memories }),
+              });
+              profile.memories = savedMemories.memories;
+            }
+          } catch {
+            localMigrationFailed = true;
+            profiles[name] = localProfile;
+          }
+        }
+        for (const name of savedDeletedProfiles) {
+          if (!Object.prototype.hasOwnProperty.call(profiles, name)) continue;
+          try {
+            await request<{ profileName: string }>("/api/profiles", {
+              method: "DELETE",
+              body: JSON.stringify({ profileName: name }),
+            });
+            delete profiles[name];
+          } catch (cause) {
+            if (cause instanceof RequestError && cause.status === 404) delete profiles[name];
+            else localMigrationFailed = true;
+          }
+        }
+        if (localMigrationFailed) {
+          for (const name of savedDeletedProfiles) delete profiles[name];
+        }
+      }
+
       for (const [name, savedMemories] of Object.entries(legacyMemories)) {
         const profile = profiles[name];
         if (!profile) continue;
@@ -216,14 +309,18 @@ export default function Home() {
         }
       }
 
-      setPreserveLegacyStorage(migrationFailed);
-      if (migrationFailed) setError("Some earlier browser memories could not be moved into personal_data.json. Keep the app running locally and try saving a memory again.");
-      const selected = savedProfile || Object.keys(profiles)[0] || null;
+      setPreserveLegacyStorage(migrationFailed || localMigrationFailed);
+      if (migrationFailed) setError("Some earlier browser memories could not be moved into profile storage yet. Try again after checking the storage connection.");
+      if (localMigrationFailed) setError("Some profiles are still saved in this browser. Their changes could not all be copied to Vercel storage yet.");
+      const selected = savedProfile && Object.prototype.hasOwnProperty.call(profiles, savedProfile)
+        ? savedProfile : Object.keys(profiles)[0] || null;
       const key = selected ? historyKey(selected, savedMode) : "";
       setState({
         users: Object.keys(profiles), profiles, profile: selected, mode: savedMode,
         personalities: remote.personalities, memories: selected ? profiles[selected].memories : [],
         histories, history: key ? histories[key] || [] : [], configured: remote.configured,
+        storageMode: localMigrationFailed ? "browser" : storageMode,
+        localDeletedProfiles: localMigrationFailed || storageMode === "browser" ? savedDeletedProfiles : [],
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not start PersonaAI.");
@@ -235,7 +332,9 @@ export default function Home() {
     if (!state) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        ...(preserveLegacyStorage ? { profiles: state.profiles } : {}),
+        ...(preserveLegacyStorage || state.storageMode === "browser" ? { profiles: state.profiles } : {}),
+        ...(state.storageMode === "browser" ? { storageMode: "browser" } : {}),
+        ...(state.storageMode === "browser" && state.localDeletedProfiles.length ? { deletedProfiles: state.localDeletedProfiles } : {}),
         profile: state.profile, mode: state.mode, histories: state.histories,
       }));
     } catch {
@@ -262,7 +361,7 @@ export default function Home() {
     event?.preventDefault();
     const message = draft.trim();
     if (!message || busy || !state) return;
-    if (!state.profile) { setError("Add a profile to personal_data.json before chatting."); return; }
+    if (!state.profile) { setError("Create a profile to start chatting."); return; }
     const currentProfile = state.profile;
     const currentMode = state.mode;
     const currentHistory = state.history;
@@ -302,38 +401,53 @@ export default function Home() {
     const interests = profileInterestsInput.split(",").map((item) => item.trim()).filter(Boolean);
     const hobbies = profileHobbiesInput.split(",").map((item) => item.trim()).filter(Boolean);
     if (!name || name.length > 80) { setProfileError("Enter a profile name up to 80 characters long."); return; }
+    if (["__proto__", "prototype", "constructor"].includes(name.toLowerCase())) { setProfileError("Choose a different profile name."); return; }
     if (profileEducationInput.length > 1000 || [...interests, ...hobbies].some((item) => item.length > 100) || interests.length > 30 || hobbies.length > 30) {
       setProfileError("Education allows 1,000 characters; interests and hobbies allow up to 30 items of 100 characters each.");
+      return;
+    }
+    if (state.users.some((user) => user.toLowerCase() === name.toLowerCase())) {
+      setProfileError("A profile with that name already exists.");
       return;
     }
 
     setProfileSaving(true);
     setProfileError("");
     try {
-      const result = await request<{ profileName: string; profile: unknown }>("/api/profiles", {
-        method: "POST",
-        body: JSON.stringify({
-          name,
-          education: profileEducationInput.trim(),
-          interests,
-          hobbies,
-        }),
-      });
-      const profile = profileFromJson(result.profile);
+      let profileName = name;
+      let profileData: unknown = {
+        education: profileEducationInput.trim(), interests, hobbies, memories: [], context: [],
+      };
+      let browserFallback = state.storageMode === "browser";
+      if (!browserFallback) {
+        try {
+          const result = await request<{ profileName: string; profile: unknown }>("/api/profiles", {
+            method: "POST",
+            body: JSON.stringify({ name, education: profileEducationInput.trim(), interests, hobbies }),
+          });
+          profileName = result.profileName;
+          profileData = result.profile;
+        } catch (cause) {
+          if (!isStorageUnavailable(cause)) throw cause;
+          browserFallback = true;
+        }
+      }
+      const profile = profileFromJson(profileData);
       if (!profile) throw new Error("The new profile could not be loaded.");
 
       setState((old) => {
         if (!old) return old;
-        const profiles = { ...old.profiles, [result.profileName]: profile };
-        const users = [...old.users, result.profileName];
-        const key = historyKey(result.profileName, old.mode);
+        const profiles = { ...old.profiles, [profileName]: profile };
+        const users = [...old.users, profileName];
+        const key = historyKey(profileName, old.mode);
         return {
           ...old,
           users,
           profiles,
-          profile: result.profileName,
+          profile: profileName,
           memories: profile.memories,
           history: old.histories[key] || [],
+          storageMode: browserFallback ? "browser" : old.storageMode,
         };
       });
       setProfileNameInput("");
@@ -355,10 +469,18 @@ export default function Home() {
     setProfileSaving(true);
     setProfileError("");
     try {
-      await request<{ profileName: string }>("/api/profiles", {
-        method: "DELETE",
-        body: JSON.stringify({ profileName }),
-      });
+      let browserFallback = state.storageMode === "browser";
+      if (!browserFallback) {
+        try {
+          await request<{ profileName: string }>("/api/profiles", {
+            method: "DELETE",
+            body: JSON.stringify({ profileName }),
+          });
+        } catch (cause) {
+          if (!isStorageUnavailable(cause)) throw cause;
+          browserFallback = true;
+        }
+      }
       setState((old) => {
         if (!old) return old;
         const profiles = { ...old.profiles };
@@ -379,6 +501,7 @@ export default function Home() {
           memories: selectedProfile ? profiles[selectedProfile].memories : [],
           histories,
           history: historyKeyForProfile ? histories[historyKeyForProfile] || [] : [],
+          storageMode: browserFallback ? "browser" : old.storageMode,
         };
       });
       setProfileToDelete(null);
@@ -391,7 +514,7 @@ export default function Home() {
     }
   }
 
-  function updateProfileMemories(profileName: string, memories: Memory[]) {
+  function updateProfileMemories(profileName: string, memories: Memory[], browserFallback = false) {
     setState((old) => {
       if (!old?.profiles[profileName]) return old;
       const profiles = {
@@ -402,6 +525,7 @@ export default function Home() {
         ...old,
         profiles,
         memories: old.profile === profileName ? memories : old.memories,
+        storageMode: browserFallback ? "browser" : old.storageMode,
       };
     });
   }
@@ -418,15 +542,21 @@ export default function Home() {
     setSavingMemory(true);
     setError("");
     try {
-      const result = await request<{ memories: Memory[] }>("/api/memories", {
-        method: "POST",
-        body: JSON.stringify({
-          action: "add",
-          profileName,
-          memory: { category: memoryCategory, information: memoryInformation },
-        }),
-      });
-      updateProfileMemories(profileName, result.memories);
+      let memories = [...state.memories, { category: memoryCategory, information: memoryInformation }];
+      let browserFallback = state.storageMode === "browser";
+      if (!browserFallback) {
+        try {
+          const result = await request<{ memories: Memory[] }>("/api/memories", {
+            method: "POST",
+            body: JSON.stringify({ action: "add", profileName, memory: { category: memoryCategory, information: memoryInformation } }),
+          });
+          memories = result.memories;
+        } catch (cause) {
+          if (!isStorageUnavailable(cause)) throw cause;
+          browserFallback = true;
+        }
+      }
+      updateProfileMemories(profileName, memories, browserFallback);
       setCategory("");
       setInformation("");
     } catch (cause) {
@@ -442,11 +572,21 @@ export default function Home() {
     setSavingMemory(true);
     setError("");
     try {
-      const result = await request<{ memories: Memory[] }>("/api/memories", {
-        method: "POST",
-        body: JSON.stringify({ action: "delete", profileName, index }),
-      });
-      updateProfileMemories(profileName, result.memories);
+      let memories = state.memories.filter((_, memoryIndex) => memoryIndex !== index);
+      let browserFallback = state.storageMode === "browser";
+      if (!browserFallback) {
+        try {
+          const result = await request<{ memories: Memory[] }>("/api/memories", {
+            method: "POST",
+            body: JSON.stringify({ action: "delete", profileName, index }),
+          });
+          memories = result.memories;
+        } catch (cause) {
+          if (!isStorageUnavailable(cause)) throw cause;
+          browserFallback = true;
+        }
+      }
+      updateProfileMemories(profileName, memories, browserFallback);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not delete this memory.");
     } finally {
@@ -482,11 +622,19 @@ export default function Home() {
         </div>
       </header>
       {!state.configured && <div className="notice">Groq is not configured. For local use, add <code>GROQ_API_KEY</code> to <code>frontend/.env.local</code> and restart the app. For Vercel, add it to the project environment variables.</div>}
-      <div className="storage-note">Profiles and saved memories are saved persistently. Chat history stays in this browser.</div>
+      <div className="storage-note">{state.storageMode === "browser" ? "Profiles and memories are saved in this browser. Chat history stays here too." : "Profiles and saved memories are saved persistently. Chat history stays in this browser."}</div>
+      {state.storageMode === "browser" && <div className="notice storage-notice" role="status">Vercel storage is not connected. Profile and memory changes are saved on this device only. Connect a private Blob store in Vercel to share them across deployments and devices.</div>}
       {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")} aria-label="Dismiss error">×</button></div>}
       <div className="chat-area">
         {state.history.length === 0 ? <div className="empty-state">
-          <div className="sparkle">✳</div><div className="eyebrow">A LITTLE SPACE, JUST FOR YOU</div>
+          <div className="brain-display" aria-hidden="true">
+            <span className="brain-ring brain-ring-one" /><span className="brain-ring brain-ring-two" />
+            <svg viewBox="0 0 100 100" role="presentation">
+              <path className="brain-outline" d="M50 22c-4-8-14-9-19-2-8-2-15 5-13 13-8 4-9 14-3 20-6 7-4 17 4 21-2 8 4 15 12 14 5 7 15 7 19 0m0-66c4-8 14-9 19-2 8-2 15 5 13 13 8 4 9 14 3 20 6 7 4 17-4 21 2 8-4 15-12 14-5 7-15 7-19 0" />
+              <path className="brain-trace" d="M50 22v58M32 34c7 1 10 6 10 12s-4 9-10 9m-5 15c9-1 14-5 14-12m27-24c-7 1-10 6-10 12s4 9 10 9m5 15c-9-1-14-5-14-12M42 46h8m0 15h9m-18 8h9" />
+              <circle className="brain-node node-a" cx="32" cy="34" r="2.2" /><circle className="brain-node node-b" cx="27" cy="70" r="2.2" /><circle className="brain-node node-c" cx="68" cy="34" r="2.2" /><circle className="brain-node node-d" cx="73" cy="70" r="2.2" /><circle className="brain-node node-e" cx="50" cy="61" r="2.5" />
+            </svg>
+          </div><div className="eyebrow">A LITTLE SPACE, JUST FOR YOU</div>
           <h1>{state.profile ? "What’s on your mind?" : "No profiles found"}</h1>
           <p>{state.profile ? "Ask a question, work through an idea, or just say hello." : "Create a profile with + to start chatting."}</p>
           {state.profile && <div className="suggestions">
@@ -501,13 +649,13 @@ export default function Home() {
               {message.role === "assistant" ? <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{readableMarkdown(message.content)}</ReactMarkdown></div> : <p>{message.content}</p>}
             </div>
           </article>)}
-          {busy && <article className="message assistant"><div className="message-avatar" role="img" aria-label="PersonaAI"><Image src="/futuristic-hare-brain-emblem.png" alt="" width={36} height={36} /></div><div className="message-content"><div className="message-label">PERSONAAI</div><div className="typing"><i /><i /><i /></div></div></article>}
+          {busy && <article className="message assistant is-responding"><div className="message-avatar" role="img" aria-label="PersonaAI"><Image src="/futuristic-hare-brain-emblem.png" alt="" width={36} height={36} /></div><div className="message-content"><div className="message-label">PERSONAAI</div><div className="typing"><i /><i /><i /></div></div></article>}
           <div ref={endRef} />
         </div>}
       </div>
       <div className="composer-wrap">
         <form className="composer" onSubmit={send}>
-          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onComposerKey} placeholder={state.profile ? "Message PersonaAI…" : "Add a profile in personal_data.json to start chatting"} rows={1} maxLength={10000} aria-label="Message" disabled={!state.profile || busy} />
+          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onComposerKey} placeholder={state.profile ? "Message PersonaAI…" : "Create a profile to start chatting"} rows={1} maxLength={10000} aria-label="Message" disabled={!state.profile || busy} />
           <div className="composer-footer"><span>Enter to send · Shift + Enter for a new line</span><button className="send-button" type="submit" disabled={!draft.trim() || !state.profile || busy}>↑</button></div>
         </form>
         <div className="disclaimer">PersonaAI can make mistakes. Check important information.</div>

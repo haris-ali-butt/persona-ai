@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { PERSONALITIES } from "@/lib/personalities";
-import { ProfileStorageUnavailableError, readProfileData } from "@/lib/profile-data-store";
+import { ProfileStorageUnavailableError, profileStorageMode, readProfileData } from "@/lib/profile-data-store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -15,6 +15,7 @@ export async function GET() {
       personalities: PERSONALITIES,
       profiles: profileData.users,
       configured: Boolean(process.env.GROQ_API_KEY?.trim()),
+      storageMode: profileStorageMode(),
     });
   } catch (cause) {
     if (cause instanceof ProfileStorageUnavailableError) {

@@ -32,6 +32,10 @@ function hasBlobConnection() {
   );
 }
 
+export function profileStorageMode(): "server" | "browser" {
+  return isVercel() && !hasBlobConnection() ? "browser" : "server";
+}
+
 function localDataPath() {
   return join(process.cwd(), "personal_data.json");
 }

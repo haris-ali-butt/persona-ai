@@ -131,6 +131,13 @@
         "Playing different outdoor games"
       ],
       "memories": []
+    },
+    "me": {
+      "name": "me",
+      "education": "",
+      "interests": [],
+      "hobbies": [],
+      "memories": []
     }
   }
 }

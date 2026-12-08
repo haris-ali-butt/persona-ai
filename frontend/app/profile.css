@@ -622,3 +622,185 @@ body {
     transition-duration: .01ms !important;
   }
 }
+
+/* Neural welcome visual and complete warm palette pass */
+.brain-display {
+  position: relative;
+  display: grid;
+  width: 88px;
+  height: 88px;
+  place-items: center;
+  margin: 0 0 22px -7px;
+  color: var(--mocha);
+  filter: drop-shadow(0 8px 16px rgb(43 33 24 / 12%));
+}
+
+.brain-display svg {
+  position: relative;
+  z-index: 1;
+  width: 66px;
+  height: 66px;
+  overflow: visible;
+}
+
+.brain-outline {
+  fill: rgb(201 183 156 / 20%);
+  stroke: var(--mocha);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+
+.brain-trace {
+  fill: none;
+  stroke: #A48B6D;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  stroke-dasharray: 88;
+  animation: neural-trace 4s ease-in-out infinite;
+}
+
+.brain-node {
+  fill: #FAF7F2;
+  stroke: var(--mocha);
+  stroke-width: 1.8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: neural-node 2.2s ease-in-out infinite;
+}
+
+.node-b,
+.node-d { animation-delay: .5s; }
+.node-c { animation-delay: .25s; }
+.node-e { animation-delay: .8s; }
+
+.brain-ring {
+  position: absolute;
+  border: 1px solid rgb(107 79 58 / 23%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.brain-ring-one {
+  inset: 5px;
+  border-style: dashed;
+  animation: orbital-spin 18s linear infinite;
+}
+
+.brain-ring-two {
+  inset: 13px 0;
+  border-color: rgb(201 183 156 / 74%);
+  transform: rotate(-32deg);
+  animation: orbital-breathe 3.4s ease-in-out infinite;
+}
+
+.message.assistant.is-responding .message-avatar img {
+  animation: brain-pulse 1.7s ease-in-out infinite;
+}
+
+.composer textarea::placeholder,
+.memory-form input::placeholder,
+.memory-form textarea::placeholder {
+  color: #8D7962;
+}
+
+.no-memories,
+.suggestions span {
+  color: #80674F;
+}
+
+.create-profile-button {
+  border: 1px solid rgb(201 183 156 / 80%);
+  border-radius: 9px;
+  background: #FFFCF8;
+  color: var(--mocha);
+}
+
+.create-profile-button:hover:not(:disabled) {
+  border-color: var(--mocha);
+  background: #EFE7DA;
+}
+
+.profile-dialog input:focus-visible {
+  border-color: var(--mocha);
+  box-shadow: 0 0 0 3px rgb(107 79 58 / 12%);
+  outline: none;
+}
+
+.markdown-body {
+  color: #3E3024;
+}
+
+.markdown-body strong {
+  color: var(--espresso);
+}
+
+.markdown-body code {
+  background: #EFE7DA;
+  color: #4D3828;
+}
+
+.markdown-body pre {
+  border: 1px solid rgb(201 183 156 / 40%);
+  background: #2B2118;
+  color: #FAF7F2;
+}
+
+.markdown-body th,
+.markdown-body td {
+  border-color: rgb(201 183 156 / 76%);
+}
+
+.markdown-body th {
+  background: #EFE7DA;
+  color: #2B2118;
+}
+
+.markdown-body tr:nth-child(even) td {
+  background: #F7F0E6;
+}
+
+.storage-notice {
+  border: 1px solid rgb(107 79 58 / 17%);
+  background: #F0E7D9;
+  color: #594738;
+  line-height: 1.5;
+}
+
+@keyframes neural-trace {
+  0%, 100% { stroke-dashoffset: 0; opacity: .7; }
+  50% { stroke-dashoffset: 88; opacity: 1; }
+}
+
+@keyframes neural-node {
+  0%, 100% { transform: scale(.8); fill: #FAF7F2; }
+  50% { transform: scale(1.35); fill: #C9B79C; }
+}
+
+@keyframes orbital-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes orbital-breathe {
+  0%, 100% { transform: rotate(-32deg) scale(.96); opacity: .55; }
+  50% { transform: rotate(-20deg) scale(1.04); opacity: 1; }
+}
+
+@keyframes brain-pulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgb(107 79 58 / 0%)); }
+  50% { transform: scale(1.06); filter: drop-shadow(0 0 7px rgb(107 79 58 / 45%)); }
+}
+
+@media (max-width: 580px) {
+  .brain-display {
+    width: 76px;
+    height: 76px;
+    margin-bottom: 17px;
+  }
+
+  .brain-display svg {
+    width: 58px;
+    height: 58px;
+  }
+}
