@@ -598,14 +598,9 @@ export default function Home() {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); }
   }
 
-  if (!state) return <main className="loading"><div className="brand-mark" role="img" aria-label="PersonaAI"><Image src="/persona-ai-rabbit.png" alt="" width={52} height={52} priority /></div><p>{error || "Waking up your personal space…"}</p><button className="quiet-button" onClick={() => void initialize()}>Try again</button></main>;
+  if (!state) return <main className="loading"><div className="brand-mark" role="img" aria-label="PersonaAI"><Image src="/persona-ai-rabbit-badge.png" alt="" width={52} height={52} priority /></div><p>{error || "Waking up your personal space…"}</p><button className="quiet-button" onClick={() => void initialize()}>Try again</button></main>;
 
   return <main className="shell">
-    <aside className="rail">
-      <div className="brand-mark" role="img" aria-label="PersonaAI"><Image src="/persona-ai-rabbit.png" alt="" width={42} height={42} priority /></div><div className="rail-spacer" />
-      <button className={`rail-button ${panelOpen ? "selected" : ""}`} title="Memories" onClick={() => setPanelOpen(!panelOpen)}><span>✳</span></button>
-      <div className="avatar">{state.profile?.[0]?.toUpperCase() || "?"}</div>
-    </aside>
     <section className="workspace">
       <header className="topbar">
         <div><div className="eyebrow">YOUR PERSONAL SPACE</div><div className="welcome">{state.profile ? `Good to see you, ${state.profile}` : "Welcome to PersonaAI"}</div><div className="creator-credit">created by Haris Ali Butt</div></div>
@@ -619,14 +614,14 @@ export default function Home() {
             {Object.entries(state.personalities).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
           <button className="icon-button" title="Clear conversation" disabled={!state.profile || !state.history.length || busy} onClick={clearChat}>↺</button>
+          <button className={`icon-button memory-toggle-button ${panelOpen ? "selected" : ""}`} type="button" title="Memories" aria-label="Memories" aria-pressed={panelOpen} onClick={() => setPanelOpen(!panelOpen)}>✳</button>
         </div>
       </header>
       {!state.configured && <div className="notice">Groq is not configured. For local use, add <code>GROQ_API_KEY</code> to <code>frontend/.env.local</code> and restart the app. For Vercel, add it to the project environment variables.</div>}
-      <div className="storage-note">{state.storageMode === "browser" ? "Profiles and memories are saved in this browser. Chat history stays here too." : "Profiles and saved memories are saved persistently. Chat history stays in this browser."}</div>
-      {state.storageMode === "browser" && <div className="notice storage-notice" role="status">Vercel storage is not connected. Profile and memory changes are saved on this device only. Connect a private Blob store in Vercel to share them across deployments and devices.</div>}
       {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")} aria-label="Dismiss error">×</button></div>}
       <div className="chat-area">
         {state.history.length === 0 ? <div className="empty-state">
+          <Image className="persona-display-logo" src="/persona-ai-rabbit-badge.png" alt="" width={104} height={104} priority />
           <div className="brain-display" aria-hidden="true">
             <span className="brain-ring brain-ring-one" /><span className="brain-ring brain-ring-two" />
             <svg viewBox="0 0 100 100" role="presentation">
@@ -637,19 +632,14 @@ export default function Home() {
           </div><div className="eyebrow">A LITTLE SPACE, JUST FOR YOU</div>
           <h1>{state.profile ? "What’s on your mind?" : "No profiles found"}</h1>
           <p>{state.profile ? "Ask a question, work through an idea, or just say hello." : "Create a profile with + to start chatting."}</p>
-          {state.profile && <div className="suggestions">
-            <button onClick={() => setDraft("Help me plan my day")}>Help me plan my day <span>↗</span></button>
-            <button onClick={() => setDraft("Explain something I’ve been curious about")}>Explain something new <span>↗</span></button>
-            <button onClick={() => setDraft("What do you remember about me?")}>What do you remember? <span>↗</span></button>
-          </div>}
         </div> : <div className="messages">
           {state.history.map((message, index) => <article className={`message ${message.role}`} key={`${index}-${message.role}`}>
-            <div className="message-avatar" role="img" aria-label={message.role === "assistant" ? "PersonaAI" : state.profile || "Profile"}>{message.role === "assistant" ? <Image src="/persona-ai-rabbit.png" alt="" width={36} height={36} /> : state.profile?.[0]?.toUpperCase()}</div>
+            <div className="message-avatar" role="img" aria-label={message.role === "assistant" ? "PersonaAI" : state.profile || "Profile"}>{message.role === "assistant" ? <Image src="/persona-ai-rabbit-badge.png" alt="" width={36} height={36} /> : state.profile?.[0]?.toUpperCase()}</div>
             <div className="message-content"><div className="message-label">{message.role === "assistant" ? "PERSONAAI" : state.profile}</div>
               {message.role === "assistant" ? <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{readableMarkdown(message.content)}</ReactMarkdown></div> : <p>{message.content}</p>}
             </div>
           </article>)}
-          {busy && <article className="message assistant is-responding"><div className="message-avatar" role="img" aria-label="PersonaAI"><Image src="/persona-ai-rabbit.png" alt="" width={36} height={36} /></div><div className="message-content"><div className="message-label">PERSONAAI</div><div className="typing"><i /><i /><i /></div></div></article>}
+          {busy && <article className="message assistant is-responding"><div className="message-avatar" role="img" aria-label="PersonaAI"><Image src="/persona-ai-rabbit-badge.png" alt="" width={36} height={36} /></div><div className="message-content"><div className="message-label">PERSONAAI</div><div className="typing"><i /><i /><i /></div></div></article>}
           <div ref={endRef} />
         </div>}
       </div>
