@@ -804,3 +804,329 @@ body {
     height: 58px;
   }
 }
+
+/* Warm dark display theme */
+:root {
+  --ink: #FAF7F2;
+  --muted: #C9B79C;
+  --line: #594534;
+  --paper: #211912;
+  --green: #C9B79C;
+  --sage: #392B20;
+  --gold: #C9B79C;
+  --white: #302318;
+  --espresso: #FAF7F2;
+  --mocha: #C9B79C;
+  --taupe: #C9B79C;
+  color-scheme: dark;
+}
+
+body,
+.loading {
+  color: #FAF7F2;
+  background: #211912;
+}
+
+.shell {
+  background:
+    radial-gradient(ellipse at 78% 0%, rgb(107 79 58 / 25%), transparent 38%),
+    radial-gradient(ellipse at 20% 100%, rgb(107 79 58 / 14%), transparent 36%),
+    linear-gradient(135deg, #211912, #19130F 58%, #241A12);
+}
+
+.shell::before {
+  background-image: linear-gradient(rgb(201 183 156 / 4%) 1px, transparent 1px), linear-gradient(90deg, rgb(201 183 156 / 4%) 1px, transparent 1px);
+}
+
+.rail {
+  border-color: rgb(201 183 156 / 16%);
+  background: rgb(31 23 17 / 88%);
+}
+
+.workspace {
+  background: rgb(33 25 18 / 54%);
+}
+
+.topbar {
+  border-color: rgb(201 183 156 / 17%);
+  background: rgb(33 25 18 / 72%);
+}
+
+.welcome,
+.empty-state h1,
+.panel-heading h2 {
+  color: #FAF7F2;
+}
+
+.eyebrow,
+.message-label,
+.storage-note,
+.creator-credit,
+.panel-storage-note,
+.disclaimer,
+.composer-footer {
+  color: #C9B79C;
+}
+
+.brand-mark,
+.message-avatar {
+  border-color: rgb(201 183 156 / 32%);
+  background: #FAF7F2;
+}
+
+.header-actions select,
+.memory-form input,
+.memory-form textarea,
+.composer,
+.profile-dialog input {
+  border-color: #594534;
+  background: #2A1F16;
+  color: #FAF7F2;
+}
+
+.header-actions select option {
+  background: #2A1F16;
+  color: #FAF7F2;
+}
+
+.header-actions select:focus-visible,
+.memory-form input:focus,
+.memory-form textarea:focus,
+.composer:focus-within,
+.profile-dialog input:focus-visible {
+  border-color: #C9B79C;
+  box-shadow: 0 0 0 3px rgb(201 183 156 / 16%);
+}
+
+.rail-button,
+.icon-button {
+  color: #C9B79C;
+}
+
+.rail-button:hover,
+.rail-button.selected,
+.icon-button:hover {
+  background: #392B20;
+  color: #FAF7F2;
+}
+
+.avatar,
+.message.user .message-avatar {
+  border-color: rgb(201 183 156 / 30%);
+  background: #6B4F3A;
+  color: #FAF7F2;
+}
+
+.brain-display {
+  color: #C9B79C;
+  filter: drop-shadow(0 8px 20px rgb(0 0 0 / 35%));
+}
+
+.brain-outline {
+  fill: rgb(107 79 58 / 34%);
+  stroke: #C9B79C;
+}
+
+.brain-trace {
+  stroke: #A88968;
+}
+
+.brain-node {
+  fill: #2B2118;
+  stroke: #C9B79C;
+}
+
+.brain-ring {
+  border-color: rgb(201 183 156 / 30%);
+}
+
+.brain-ring-two {
+  border-color: rgb(201 183 156 / 45%);
+}
+
+.empty-state > p,
+.message-content p,
+.markdown-body,
+.panel-intro,
+.memory-card p {
+  color: #E4D7C4;
+}
+
+.suggestions button {
+  border-color: #594534;
+  background: rgb(48 35 24 / 82%);
+  color: #E4D7C4;
+}
+
+.suggestions button:hover {
+  border-color: #C9B79C;
+  background: #392B20;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 22%);
+}
+
+.suggestions span,
+.no-memories {
+  color: #C9B79C;
+}
+
+.message-avatar {
+  box-shadow: 0 3px 14px rgb(0 0 0 / 27%);
+}
+
+.message.user .message-avatar {
+  background: #6B4F3A;
+}
+
+.typing i {
+  background: #C9B79C;
+}
+
+.composer {
+  box-shadow: 0 10px 32px rgb(0 0 0 / 27%);
+}
+
+.composer:focus-within {
+  box-shadow: 0 10px 34px rgb(0 0 0 / 32%), 0 0 0 3px rgb(201 183 156 / 11%);
+}
+
+.composer textarea::placeholder,
+.memory-form input::placeholder,
+.memory-form textarea::placeholder {
+  color: #A99174;
+}
+
+.send-button,
+.save-button,
+.profile-dialog-submit {
+  background: linear-gradient(145deg, #806044, #5B402D);
+  color: #FAF7F2;
+}
+
+.send-button:disabled {
+  background: #594534;
+  color: #C9B79C;
+}
+
+.memory-panel {
+  border-color: rgb(201 183 156 / 18%);
+  background: rgb(36 27 19 / 97%);
+  box-shadow: -12px 0 38px rgb(0 0 0 / 32%);
+}
+
+.memory-card {
+  border-color: #594534;
+  background: linear-gradient(145deg, #302318, #281E16);
+}
+
+.memory-card-top,
+.memory-card-top button {
+  color: #C9B79C;
+}
+
+.memory-card-top button:hover {
+  color: #FAF7F2;
+}
+
+.create-profile-button,
+.delete-profile-button {
+  border-color: #594534;
+  background: #302318;
+  color: #C9B79C;
+}
+
+.create-profile-button:hover:not(:disabled),
+.delete-profile-button:hover:not(:disabled) {
+  border-color: #C9B79C;
+  background: #392B20;
+  color: #FAF7F2;
+}
+
+.profile-dialog-backdrop {
+  background: rgb(8 6 4 / 76%);
+}
+
+.profile-dialog {
+  border-color: #594534;
+  background: #2A1F16;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 48%);
+}
+
+.profile-dialog label {
+  color: #E4D7C4;
+}
+
+.profile-dialog-cancel,
+.quiet-button {
+  border: 1px solid #594534;
+  background: #392B20;
+  color: #FAF7F2;
+}
+
+.profile-dialog-delete {
+  background: #76513A;
+  color: #FAF7F2;
+}
+
+.notice,
+.storage-notice {
+  border-color: rgb(201 183 156 / 20%);
+  background: #392B20;
+  color: #E4D7C4;
+}
+
+.error-banner {
+  border: 1px solid rgb(219 146 123 / 25%);
+  background: #3E241E;
+  color: #F0B9A6;
+}
+
+.markdown-body {
+  color: #E4D7C4;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body strong {
+  color: #FAF7F2;
+}
+
+.markdown-body a {
+  color: #D6BE9E;
+  text-decoration-color: #806044;
+}
+
+.markdown-body blockquote {
+  border-color: #806044;
+  color: #C9B79C;
+}
+
+.markdown-body code {
+  border: 1px solid rgb(201 183 156 / 12%);
+  background: #392B20;
+  color: #E8D6B9;
+}
+
+.markdown-body pre {
+  border-color: #594534;
+  background: #17120E;
+  color: #FAF7F2;
+}
+
+.markdown-body th,
+.markdown-body td {
+  border-color: #594534;
+}
+
+.markdown-body th {
+  background: #392B20;
+  color: #FAF7F2;
+}
+
+.markdown-body tr:nth-child(even) td {
+  background: #2A1F16;
+}
+
+.panel-storage-note {
+  border-color: #594534;
+}
