@@ -3771,3 +3771,48 @@ body {
   .message.assistant.is-responding .message-avatar { width: 48px; height: 48px; flex-basis: 48px; }
   .message.assistant.is-responding .message-content { width: calc(100% - 54px); max-width: none; }
 }
+
+/* Clear assistant identity and readable response typography. */
+.message.assistant:not(.is-responding) .message-avatar {
+  display: grid !important;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  align-self: flex-start;
+  overflow: hidden;
+  border: 1px solid rgb(24 37 26 / 16%);
+  border-radius: 50%;
+  background: #DCE8D8;
+  box-shadow: 0 4px 12px rgb(24 37 26 / 14%);
+}
+
+.message.assistant .message-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 1;
+}
+
+.message.assistant .message-content { flex: 1 1 auto; min-width: 0; }
+
+.message.assistant .markdown-body {
+  color: #17251A;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.message.assistant .markdown-body p,
+.message.assistant .markdown-body li,
+.message.assistant .markdown-body h1,
+.message.assistant .markdown-body h2,
+.message.assistant .markdown-body h3,
+.message.assistant .markdown-body h4,
+.message.assistant .markdown-body h5,
+.message.assistant .markdown-body h6,
+.message.assistant .markdown-body strong {
+  color: #17251A;
+}
+
+.message.assistant .markdown-body blockquote { color: #304732; }
+.message.assistant .markdown-body a { color: #174F27; }
