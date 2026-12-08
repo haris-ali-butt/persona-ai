@@ -3816,3 +3816,57 @@ body {
 
 .message.assistant .markdown-body blockquote { color: #304732; }
 .message.assistant .markdown-body a { color: #174F27; }
+
+/* Header logo placement, creator credit, and higher contrast assistant replies. */
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.topbar-copy { min-width: 0; }
+.topbar-brand .persona-display-logo {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+}
+
+.creator-credit {
+  margin-top: 5px;
+  color: #263B29;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+
+.message.assistant .markdown-body {
+  color: #080D09;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.8;
+}
+
+.message.assistant .markdown-body p,
+.message.assistant .markdown-body li,
+.message.assistant .markdown-body h1,
+.message.assistant .markdown-body h2,
+.message.assistant .markdown-body h3,
+.message.assistant .markdown-body h4,
+.message.assistant .markdown-body h5,
+.message.assistant .markdown-body h6,
+.message.assistant .markdown-body strong {
+  color: #080D09;
+}
+
+.message.assistant .markdown-body blockquote { color: #17251A; }
+.message.assistant .markdown-body a { color: #123D1D; }
+
+@media (max-width: 760px) {
+  .topbar-brand .persona-display-logo {
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+  }
+}

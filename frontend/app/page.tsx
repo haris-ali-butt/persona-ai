@@ -603,7 +603,10 @@ export default function Home() {
   return <main className="shell">
     <section className="workspace">
       <header className="topbar">
-        <div><div className="eyebrow">YOUR PERSONAL SPACE</div><div className="welcome">{state.profile ? `Good to see you, ${state.profile}` : "Welcome to PersonaAI"}</div><div className="creator-credit">created by Haris Ali Butt</div></div>
+        <div className="topbar-brand">
+          <Image className="persona-display-logo" src="/persona-ai-rabbit-badge.png" alt="PersonaAI rabbit logo" width={104} height={104} priority />
+          <div className="topbar-copy"><div className="eyebrow">YOUR PERSONAL SPACE</div><div className="welcome">{state.profile ? `Good to see you, ${state.profile}` : "Welcome to PersonaAI"}</div><div className="creator-credit">created by Haris Ali Butt</div></div>
+        </div>
         <div className="header-actions">
           <select aria-label="Profile" value={state.profile || ""} disabled={!state.users.length || busy || savingMemory} onChange={(event) => changeProfile(event.target.value)}>
             <option value="" disabled>{state.users.length ? "Choose profile" : "No profiles available"}</option>{state.users.map((user) => <option key={user} value={user}>{user}</option>)}
@@ -621,7 +624,6 @@ export default function Home() {
       {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")} aria-label="Dismiss error">×</button></div>}
       <div className="chat-area">
         {state.history.length === 0 ? <div className="empty-state">
-          <Image className="persona-display-logo" src="/persona-ai-rabbit-badge.png" alt="" width={104} height={104} priority />
           <div className="brain-display" aria-hidden="true">
             <span className="brain-ring brain-ring-one" /><span className="brain-ring brain-ring-two" />
             <svg viewBox="0 0 100 100" role="presentation">
