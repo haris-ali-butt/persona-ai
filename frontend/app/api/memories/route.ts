@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { readProfileData, serializeProfileDataWrites, writeProfileData } from "@/lib/profile-data-store";
+import {
+  ProfileDataConflictError,
+  ProfileStorageUnavailableError,
+  readProfileData,
+  serializeProfileDataWrites,
+  writeProfileData,
+} from "@/lib/profile-data-store";
 
 export const runtime = "nodejs";
 
@@ -91,7 +97,9 @@ export async function POST(request: Request) {
       profile.memories = memories;
       await writeProfileData(data);
       return NextResponse.json({ memories });
-    } catch {
+    } catch (cause) {
+      if (cause instanceof ProfileDataConflictError) return error(cause.message, 409);
+      if (cause instanceof ProfileStorageUnavailableError) return error(cause.message, 503);
       return error("Could not save memories to personal_data.json. Run the app locally and make sure the file is writable.", 500);
     }
   });

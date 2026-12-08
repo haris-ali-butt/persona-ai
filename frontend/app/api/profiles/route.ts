@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { readProfileData, serializeProfileDataWrites, writeProfileData } from "@/lib/profile-data-store";
+import {
+  ProfileDataConflictError,
+  ProfileStorageUnavailableError,
+  readProfileData,
+  serializeProfileDataWrites,
+  writeProfileData,
+} from "@/lib/profile-data-store";
 
 export const runtime = "nodejs";
 
@@ -62,8 +68,40 @@ export async function POST(request: Request) {
       users[name] = profile;
       await writeProfileData(data);
       return NextResponse.json({ profileName: name, profile });
-    } catch {
+    } catch (cause) {
+      if (cause instanceof ProfileDataConflictError) return error(cause.message, 409);
+      if (cause instanceof ProfileStorageUnavailableError) return error(cause.message, 503);
       return error("Could not save the new profile to personal_data.json. Run the app locally and make sure the file is writable.", 500);
+    }
+  });
+}
+
+export async function DELETE(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin || origin !== new URL(request.url).origin) return error("Request origin is not allowed.", 403);
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return error("Invalid request body.", 400);
+  }
+  if (!isRecord(body)) return error("Invalid request body.", 400);
+  const profileName = typeof body.profileName === "string" ? body.profileName.trim() : "";
+  if (!profileName || profileName.length > 80) return error("Choose a valid profile.", 400);
+
+  return serializeProfileDataWrites(async () => {
+    try {
+      const data = await readProfileData();
+      if (!isRecord(data) || !isRecord(data.users)) return error("personal_data.json has an invalid profile structure.", 500);
+      if (!Object.prototype.hasOwnProperty.call(data.users, profileName)) return error("The selected profile no longer exists.", 404);
+      delete data.users[profileName];
+      await writeProfileData(data);
+      return NextResponse.json({ profileName });
+    } catch (cause) {
+      if (cause instanceof ProfileDataConflictError) return error(cause.message, 409);
+      if (cause instanceof ProfileStorageUnavailableError) return error(cause.message, 503);
+      return error("Could not delete the profile from personal_data.json. Run the app locally and make sure the file is writable.", 500);
     }
   });
 }

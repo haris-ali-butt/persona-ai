@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -160,6 +161,7 @@ export default function Home() {
   const [profileEducationInput, setProfileEducationInput] = useState("");
   const [profileInterestsInput, setProfileInterestsInput] = useState("");
   const [profileHobbiesInput, setProfileHobbiesInput] = useState("");
+  const [profileToDelete, setProfileToDelete] = useState<string | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -347,6 +349,48 @@ export default function Home() {
     }
   }
 
+  async function deleteProfile() {
+    if (!state || !profileToDelete || profileSaving) return;
+    const profileName = profileToDelete;
+    setProfileSaving(true);
+    setProfileError("");
+    try {
+      await request<{ profileName: string }>("/api/profiles", {
+        method: "DELETE",
+        body: JSON.stringify({ profileName }),
+      });
+      setState((old) => {
+        if (!old) return old;
+        const profiles = { ...old.profiles };
+        delete profiles[profileName];
+        const users = old.users.filter((name) => name !== profileName);
+        const histories = { ...old.histories };
+        const prefix = `${encodeURIComponent(profileName)}:`;
+        for (const key of Object.keys(histories)) {
+          if (key.startsWith(prefix)) delete histories[key];
+        }
+        const selectedProfile = old.profile === profileName ? users[0] || null : old.profile;
+        const historyKeyForProfile = selectedProfile ? historyKey(selectedProfile, old.mode) : "";
+        return {
+          ...old,
+          users,
+          profiles,
+          profile: selectedProfile,
+          memories: selectedProfile ? profiles[selectedProfile].memories : [],
+          histories,
+          history: historyKeyForProfile ? histories[historyKeyForProfile] || [] : [],
+        };
+      });
+      setProfileToDelete(null);
+      setPanelOpen(false);
+      setError("");
+    } catch (cause) {
+      setProfileError(cause instanceof Error ? cause.message : "Could not delete this profile.");
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
   function updateProfileMemories(profileName: string, memories: Memory[]) {
     setState((old) => {
       if (!old?.profiles[profileName]) return old;
@@ -414,11 +458,11 @@ export default function Home() {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); }
   }
 
-  if (!state) return <main className="loading"><div className="brand-mark">p</div><p>{error || "Waking up your personal space…"}</p><button className="quiet-button" onClick={() => void initialize()}>Try again</button></main>;
+  if (!state) return <main className="loading"><div className="brand-mark" role="img" aria-label="PersonaAI"><Image src="/futuristic-hare-brain-emblem.png" alt="" width={52} height={52} priority /></div><p>{error || "Waking up your personal space…"}</p><button className="quiet-button" onClick={() => void initialize()}>Try again</button></main>;
 
   return <main className="shell">
     <aside className="rail">
-      <div className="brand-mark">p</div><div className="rail-spacer" />
+      <div className="brand-mark" role="img" aria-label="PersonaAI"><Image src="/futuristic-hare-brain-emblem.png" alt="" width={42} height={42} priority /></div><div className="rail-spacer" />
       <button className={`rail-button ${panelOpen ? "selected" : ""}`} title="Memories" onClick={() => setPanelOpen(!panelOpen)}><span>✳</span></button>
       <div className="avatar">{state.profile?.[0]?.toUpperCase() || "?"}</div>
     </aside>
@@ -430,6 +474,7 @@ export default function Home() {
             <option value="" disabled>{state.users.length ? "Choose profile" : "No profiles available"}</option>{state.users.map((user) => <option key={user} value={user}>{user}</option>)}
           </select>
           <button className="create-profile-button" type="button" title="Create a profile" aria-label="Create a profile" disabled={busy || savingMemory || profileSaving} onClick={() => { setProfileError(""); setProfileDialogOpen(true); }}>+</button>
+          <button className="delete-profile-button" type="button" title="Delete the selected profile" aria-label="Delete the selected profile" disabled={!state.profile || busy || savingMemory || profileSaving} onClick={() => { if (state.profile) { setProfileError(""); setProfileToDelete(state.profile); } }}>×</button>
           <select aria-label="Assistant personality" value={state.mode} disabled={busy} onChange={(event) => changeMode(event.target.value)}>
             {Object.entries(state.personalities).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select>
@@ -437,13 +482,13 @@ export default function Home() {
         </div>
       </header>
       {!state.configured && <div className="notice">Groq is not configured. For local use, add <code>GROQ_API_KEY</code> to <code>frontend/.env.local</code> and restart the app. For Vercel, add it to the project environment variables.</div>}
-      <div className="storage-note">Profiles and saved memories come from <code>personal_data.json</code>. Chat history stays in this browser.</div>
+      <div className="storage-note">Profiles and saved memories are saved persistently. Chat history stays in this browser.</div>
       {error && <div className="error-banner" role="alert">{error}<button onClick={() => setError("")} aria-label="Dismiss error">×</button></div>}
       <div className="chat-area">
         {state.history.length === 0 ? <div className="empty-state">
           <div className="sparkle">✳</div><div className="eyebrow">A LITTLE SPACE, JUST FOR YOU</div>
           <h1>{state.profile ? "What’s on your mind?" : "No profiles found"}</h1>
-          <p>{state.profile ? "Ask a question, work through an idea, or just say hello." : "Add a profile under the users object in personal_data.json, then refresh to select it."}</p>
+          <p>{state.profile ? "Ask a question, work through an idea, or just say hello." : "Create a profile with + to start chatting."}</p>
           {state.profile && <div className="suggestions">
             <button onClick={() => setDraft("Help me plan my day")}>Help me plan my day <span>↗</span></button>
             <button onClick={() => setDraft("Explain something I’ve been curious about")}>Explain something new <span>↗</span></button>
@@ -451,12 +496,12 @@ export default function Home() {
           </div>}
         </div> : <div className="messages">
           {state.history.map((message, index) => <article className={`message ${message.role}`} key={`${index}-${message.role}`}>
-            <div className="message-avatar">{message.role === "assistant" ? "p" : state.profile?.[0]?.toUpperCase()}</div>
+            <div className="message-avatar" role="img" aria-label={message.role === "assistant" ? "PersonaAI" : state.profile || "Profile"}>{message.role === "assistant" ? <Image src="/futuristic-hare-brain-emblem.png" alt="" width={36} height={36} /> : state.profile?.[0]?.toUpperCase()}</div>
             <div className="message-content"><div className="message-label">{message.role === "assistant" ? "PERSONAAI" : state.profile}</div>
               {message.role === "assistant" ? <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{readableMarkdown(message.content)}</ReactMarkdown></div> : <p>{message.content}</p>}
             </div>
           </article>)}
-          {busy && <article className="message assistant"><div className="message-avatar">p</div><div className="message-content"><div className="message-label">PERSONAAI</div><div className="typing"><i /><i /><i /></div></div></article>}
+          {busy && <article className="message assistant"><div className="message-avatar" role="img" aria-label="PersonaAI"><Image src="/futuristic-hare-brain-emblem.png" alt="" width={36} height={36} /></div><div className="message-content"><div className="message-label">PERSONAAI</div><div className="typing"><i /><i /><i /></div></div></article>}
           <div ref={endRef} />
         </div>}
       </div>
@@ -479,7 +524,7 @@ export default function Home() {
       <div className="memory-list">{!state.profile ? <div className="no-memories">Choose a profile first.</div> : state.memories.length === 0 ? <div className="no-memories">No memories yet.<br />Save a detail to help personalize your chats.</div> : state.memories.map((memory, index) => <div className="memory-card" key={`${memory.category}-${index}`}>
         <div className="memory-card-top"><span>{memory.category}</span><button type="button" title="Delete memory" disabled={savingMemory} onClick={() => void removeMemory(index)}>×</button></div><p>{memory.information}</p>
       </div>)}</div>
-      <p className="panel-storage-note">Saved memories are written to personal_data.json. Delete a memory here to remove it from the file.</p>
+      <p className="panel-storage-note">Saved memories are attached to this profile and included in its personal context.</p>
     </aside>}
     {profileDialogOpen && <div className="profile-dialog-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !profileSaving) setProfileDialogOpen(false); }}>
       <form className="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title" onSubmit={createProfile}>
@@ -497,6 +542,20 @@ export default function Home() {
           <button className="profile-dialog-submit" type="submit" disabled={profileSaving || !profileNameInput.trim()}>{profileSaving ? "Saving…" : "Create profile"}</button>
         </div>
       </form>
+    </div>}
+    {profileToDelete && <div className="profile-dialog-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !profileSaving) setProfileToDelete(null); }}>
+      <section className="profile-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-profile-title">
+        <div className="profile-dialog-heading">
+          <div><div className="eyebrow">DELETE PROFILE</div><h2 id="delete-profile-title">Delete {profileToDelete}?</h2></div>
+          <button className="icon-button" type="button" aria-label="Close" disabled={profileSaving} onClick={() => setProfileToDelete(null)}>×</button>
+        </div>
+        <p className="delete-profile-message">This also deletes the profile’s saved memories and chat history. This cannot be undone.</p>
+        {profileError && <div className="error-banner profile-dialog-error" role="alert">{profileError}</div>}
+        <div className="profile-dialog-actions">
+          <button className="profile-dialog-cancel" type="button" disabled={profileSaving} onClick={() => setProfileToDelete(null)}>Cancel</button>
+          <button className="profile-dialog-delete" type="button" disabled={profileSaving} onClick={() => void deleteProfile()}>{profileSaving ? "Deleting…" : "Delete profile"}</button>
+        </div>
+      </section>
     </div>}
   </main>;
 }
