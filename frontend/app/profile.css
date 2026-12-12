@@ -3993,3 +3993,36 @@ body {
   .empty-state { padding: 21px 15px; }
   .message.assistant .message-content { padding: 12px 13px; }
 }
+
+/* Keep the phone chat bubbles on laptop screens and make UI motion snappier. */
+.message { align-items: flex-start; gap: 10px; animation-duration: .3s; }
+
+.message.assistant .message-content {
+  width: auto;
+  max-width: calc(100% - 54px);
+  padding: 13px 15px;
+  border: 1px solid rgb(74 117 75 / 15%);
+  border-radius: 5px 18px 18px 18px;
+  background: linear-gradient(155deg, #F0F5ED, #E6EFE3);
+  box-shadow: 0 7px 18px rgb(30 59 34 / 7%);
+}
+
+.message.assistant .message-label { color: #315A37; font-size: 10px; }
+.message.assistant .markdown-body { font-size: 16px; line-height: 1.75; }
+
+.message.user .message-content {
+  width: auto;
+  max-width: 88%;
+  margin-left: auto;
+  padding: 12px 15px;
+  border-radius: 18px 18px 5px 18px;
+}
+
+.empty-state { animation-duration: .38s; }
+.memory-panel, .profile-dialog { animation-duration: .2s; }
+.persona-display-logo { animation-duration: 3.2s; }
+.message.assistant:not(.is-responding) .message-avatar img { animation-duration: 3.5s; }
+.message.assistant.is-responding .message-avatar img { animation-duration: .72s; }
+.message.assistant.is-responding .message-avatar::after { animation-duration: 1.35s; }
+.typing i { animation-duration: .62s; }
+*, *::before, *::after { transition-duration: .16s; }
