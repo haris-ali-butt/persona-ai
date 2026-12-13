@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0frontend"
-title ORVENTRA Next.js App
+title PersonaAI Next.js App
 if not exist node_modules (
   echo Installing frontend dependencies. This may take a few minutes...
   call npm.cmd install
@@ -10,6 +10,6 @@ if not exist node_modules (
     exit /b 1
   )
 )
-echo Starting ORVENTRA at http://localhost:3000
+echo Starting PersonaAI at http://localhost:3000
 call npm.cmd run dev
 if errorlevel 1 pause

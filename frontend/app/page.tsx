@@ -323,7 +323,7 @@ export default function Home() {
         localDeletedProfiles: localMigrationFailed || storageMode === "browser" ? savedDeletedProfiles : [],
       });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not start ORVENTRA.");
+      setError(cause instanceof Error ? cause.message : "Could not start PersonaAI.");
     }
   }
 
@@ -598,14 +598,14 @@ export default function Home() {
     if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); }
   }
 
-  if (!state) return <main className="loading"><div className="brand-mark" role="img" aria-label="ORVENTRA"><Image src="/persona-ai-rabbit-badge.png" alt="" width={52} height={52} priority /></div><p>{error || "Waking up your personal space…"}</p><button className="quiet-button" onClick={() => void initialize()}>Try again</button></main>;
+  if (!state) return <main className="loading"><div className="brand-mark" role="img" aria-label="PersonaAI"><Image src="/persona-ai-rabbit-badge.png" alt="" width={52} height={52} priority /></div><p>{error || "Waking up your personal space…"}</p><button className="quiet-button" onClick={() => void initialize()}>Try again</button></main>;
 
   return <main className="shell">
     <section className="workspace">
       <header className="topbar">
         <div className="topbar-brand">
-          <Image className="persona-display-logo" src="/persona-ai-rabbit-badge.png" alt="ORVENTRA rabbit logo" width={104} height={104} priority />
-          <div className="topbar-copy"><div className="eyebrow">YOUR PERSONAL SPACE</div><div className="welcome">{state.profile ? `Good to see you, ${state.profile}` : "Welcome to ORVENTRA"}</div><div className="creator-credit">created by Haris Ali Butt</div></div>
+          <Image className="persona-display-logo" src="/persona-ai-rabbit-badge.png" alt="PersonaAI rabbit logo" width={104} height={104} priority />
+          <div className="topbar-copy"><div className="eyebrow">YOUR PERSONAL SPACE</div><div className="welcome">{state.profile ? `Good to see you, ${state.profile}` : "Welcome to PersonaAI"}</div><div className="creator-credit">created by Haris Ali Butt</div></div>
         </div>
         <div className="header-actions">
           <select aria-label="Profile" value={state.profile || ""} disabled={!state.users.length || busy || savingMemory} onChange={(event) => changeProfile(event.target.value)}>
@@ -636,26 +636,26 @@ export default function Home() {
           <p>{state.profile ? "Ask a question, work through an idea, or just say hello." : "Create a profile with + to start chatting."}</p>
         </div> : <div className="messages">
           {state.history.map((message, index) => <article className={`message ${message.role}`} key={`${index}-${message.role}`}>
-            <div className="message-avatar" role="img" aria-label={message.role === "assistant" ? "ORVENTRA" : state.profile || "Profile"}>{message.role === "assistant" ? <Image src="/persona-ai-rabbit-badge.png" alt="" width={36} height={36} /> : state.profile?.[0]?.toUpperCase()}</div>
-            <div className="message-content"><div className="message-label">{message.role === "assistant" ? "ORVENTRA" : state.profile}</div>
+            <div className="message-avatar" role="img" aria-label={message.role === "assistant" ? "PersonaAI" : state.profile || "Profile"}>{message.role === "assistant" ? <Image src="/persona-ai-rabbit-badge.png" alt="" width={36} height={36} /> : state.profile?.[0]?.toUpperCase()}</div>
+            <div className="message-content"><div className="message-label">{message.role === "assistant" ? "PERSONAAI" : state.profile}</div>
               {message.role === "assistant" ? <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{readableMarkdown(message.content)}</ReactMarkdown></div> : <p>{message.content}</p>}
             </div>
           </article>)}
-          {busy && <article className="message assistant is-responding"><div className="message-avatar" role="img" aria-label="ORVENTRA"><Image src="/persona-ai-rabbit-badge.png" alt="" width={36} height={36} /></div><div className="message-content"><div className="message-label">ORVENTRA</div><div className="typing"><i /><i /><i /></div></div></article>}
+          {busy && <article className="message assistant is-responding"><div className="message-avatar" role="img" aria-label="PersonaAI"><Image src="/persona-ai-rabbit-badge.png" alt="" width={36} height={36} /></div><div className="message-content"><div className="message-label">PERSONAAI</div><div className="typing"><i /><i /><i /></div></div></article>}
           <div ref={endRef} />
         </div>}
       </div>
       <div className="composer-wrap">
         <form className="composer" onSubmit={send}>
-          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onComposerKey} placeholder={state.profile ? "Message ORVENTRA…" : "Create a profile to start chatting"} rows={1} maxLength={10000} aria-label="Message" disabled={!state.profile || busy} />
+          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={onComposerKey} placeholder={state.profile ? "Message PersonaAI…" : "Create a profile to start chatting"} rows={1} maxLength={10000} aria-label="Message" disabled={!state.profile || busy} />
           <div className="composer-footer"><span>Enter to send · Shift + Enter for a new line</span><button className="send-button" type="submit" disabled={!draft.trim() || !state.profile || busy}>↑</button></div>
         </form>
-        <div className="disclaimer">ORVENTRA can make mistakes. Check important information.</div>
+        <div className="disclaimer">PersonaAI can make mistakes. Check important information.</div>
       </div>
     </section>
     {panelOpen && <aside className="memory-panel">
       <div className="panel-heading"><div><div className="eyebrow">PERSONAL CONTEXT</div><h2>Your memories</h2></div><button className="icon-button" onClick={() => setPanelOpen(false)} aria-label="Close memories">×</button></div>
-      <p className="panel-intro">Things you’ve saved for ORVENTRA to remember about you.</p>
+      <p className="panel-intro">Things you’ve saved for PersonaAI to remember about you.</p>
       <form className="memory-form" onSubmit={addMemory}>
         <input value={category} onChange={(event) => setCategory(event.target.value)} placeholder="Category (e.g. Work)" aria-label="Memory category" maxLength={100} disabled={!state.profile || savingMemory} />
         <textarea value={information} onChange={(event) => setInformation(event.target.value)} placeholder="What should I remember?" aria-label="Memory information" rows={3} maxLength={2000} disabled={!state.profile || savingMemory} />

@@ -8,8 +8,8 @@
       "education": "Class 9 (Matric)",
       "career_goal": "AI Engineer",
       "professional_role": [
-        "Co-Founder of ORVENTRA",
-        "Developer of ORVENTRA"
+        "Co-Founder of Persona AI",
+        "Developer of Persona AI"
       ],
       "interests": [
         "Artificial Intelligence",
@@ -38,7 +38,7 @@
         "Next.js"
       ],
       "projects": [
-        "ORVENTRA",
+        "Persona AI",
         "FPS Training Arena",
         "Python Games",
         "AI Snake Simulation",
@@ -51,11 +51,11 @@
         },
         {
           "category": "Professional Project",
-          "information": "Co-founder of ORVENTRA, a personal AI chatbot project."
+          "information": "Co-founder of Persona AI, a personal AI chatbot project."
         },
         {
           "category": "Professional Role",
-          "information": "Developer of ORVENTRA."
+          "information": "Developer of Persona AI."
         },
         {
           "category": "Learning",
