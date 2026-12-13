@@ -6,22 +6,22 @@ const deploymentHost = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.
 
 export const metadata: Metadata = {
   metadataBase: new URL(deploymentHost ? `https://${deploymentHost}` : "http://localhost:3000"),
-  title: "PersonaAI | Your personal space",
+  title: "ORVENTRA | Your personal space",
   description: "A thoughtful personal assistant that remembers what matters to you.",
-  applicationName: "PersonaAI",
+  applicationName: "ORVENTRA",
   icons: {
     icon: [{ url: "/icon.png", type: "image/png" }],
     apple: [{ url: "/icon.png", type: "image/png" }],
   },
   openGraph: {
-    title: "PersonaAI | Your personal space",
+    title: "ORVENTRA | Your personal space",
     description: "A thoughtful personal assistant that remembers what matters to you.",
     type: "website",
-    images: [{ url: "/persona-ai-rabbit-badge.png", width: 512, height: 512, alt: "PersonaAI hare brain emblem" }],
+    images: [{ url: "/persona-ai-rabbit-badge.png", width: 512, height: 512, alt: "ORVENTRA hare brain emblem" }],
   },
   twitter: {
     card: "summary",
-    title: "PersonaAI | Your personal space",
+    title: "ORVENTRA | Your personal space",
     description: "A thoughtful personal assistant that remembers what matters to you.",
     images: ["/persona-ai-rabbit-badge.png"],
   },

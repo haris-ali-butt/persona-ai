@@ -173,7 +173,7 @@ function parseHistory(value: unknown): Message[] | null {
 }
 
 function systemPrompt(profileName: string, profile: Profile, mode: Personality) {
-  return `You are PersonaAI, a multi-personality family assistant.
+  return `You are ORVENTRA, a multi-personality family assistant.
 
 CURRENT USER: ${profileName}
 

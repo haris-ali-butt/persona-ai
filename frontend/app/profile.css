@@ -188,7 +188,7 @@ body {
   }
 }
 
-/* PersonaAI warm ivory and espresso visual system */
+/* ORVENTRA warm ivory and espresso visual system */
 :root {
   --ink: #2B2118;
   --muted: #6B4F3A;
@@ -3053,7 +3053,7 @@ body,
 .notice, .storage-notice, .markdown-body code, .markdown-body th { background: #543923; }
 .markdown-body tr:nth-child(even) td { background: rgb(73 49 31 / 72%); }
 
-/* Dark moss-green finish with white PersonaAI branding */
+/* Dark moss-green finish with white ORVENTRA branding */
 :root {
   --ink: #F0F3E9;
   --muted: #AEBDA9;
@@ -4020,7 +4020,7 @@ body {
 
 .empty-state { animation-duration: .38s; }
 .memory-panel, .profile-dialog { animation-duration: .2s; }
-.persona-display-logo { animation-duration: 3.2s; }
+.persona-display-logo { animation-duration: 1.8s; }
 .message.assistant:not(.is-responding) .message-avatar img { animation-duration: 3.5s; }
 .message.assistant.is-responding .message-avatar img { animation-duration: .72s; }
 .message.assistant.is-responding .message-avatar::after { animation-duration: 1.35s; }

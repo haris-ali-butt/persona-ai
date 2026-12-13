@@ -1,6 +1,6 @@
-# PersonaAI
+# ORVENTRA
 
-PersonaAI is a Next.js app with serverless routes for Groq chat. Profile and memory changes are stored locally in `frontend/personal_data.json` or in a private Vercel Blob store when deployed.
+ORVENTRA is a Next.js app with serverless routes for Groq chat. Profile and memory changes are stored locally in `frontend/personal_data.json` or in a private Vercel Blob store when deployed.
 
 ## Deploy on Vercel
 
